@@ -22,7 +22,7 @@ Variables marked **derived** have a default that itself references another varia
 
 | Variable | Default | Derived | Used In |
 |---|---|---|---|
-| `MDB_VERSION` | `8.0.6` (community 01, 04), `8.0.6-ent` (enterprise 02, 07, 09, 10, 11) | | all |
+| `MDB_VERSION` | `8.0.6` (community 01, 04), `8.2.0-ent` (enterprise 02, 07, 09, 10, 11) | | all |
 | `MDB_MEMBERS` | `3` | | 01, 02 |
 | `MDB_RS_MEMBERS` | `3` | | 10, 11 |
 | `MDB_SHARD_COUNT` | `2` | | 09 |
