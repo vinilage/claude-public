@@ -1,0 +1,22 @@
+apiVersion: mongodb.com/v1
+kind: MongoDBSearch
+metadata:
+  name: ${MDB_RESOURCE_NAME}
+spec:
+  logLevel: DEBUG
+  replicas: ${MDB_MONGOT_REPLICAS}
+  source:
+    mongodbResourceRef:
+      name: ${MDB_RESOURCE_NAME}
+  security:
+    tls:
+      certsSecretPrefix: ${MDB_TLS_CERT_SECRET_PREFIX}
+  loadBalancer:
+    managed: {}
+  resourceRequirements:
+    limits:
+      cpu: "2"
+      memory: 3Gi
+    requests:
+      cpu: "1"
+      memory: 2Gi

@@ -1,0 +1,69 @@
+apiVersion: mongodbcommunity.mongodb.com/v1
+kind: MongoDBCommunity
+metadata:
+  name: ${MDB_RESOURCE_NAME}
+spec:
+  version: ${MDB_VERSION}
+  type: ReplicaSet
+  members: ${MDB_MEMBERS}
+  security:
+    tls:
+      enabled: true
+      certificateKeySecretRef:
+        name: ${MDB_TLS_SERVER_CERT_SECRET_NAME}
+      caConfigMapRef:
+        name: ${MDB_TLS_CA_CONFIGMAP}
+    authentication:
+      ignoreUnknownUsers: true
+      modes:
+        - SCRAM
+  agent:
+    logLevel: DEBUG
+  statefulSet:
+    spec:
+      template:
+        spec:
+          containers:
+            - name: mongod
+              resources:
+                limits:
+                  cpu: "2"
+                  memory: 2Gi
+                requests:
+                  cpu: "1"
+                  memory: 1Gi
+            - name: mongodb-agent
+              resources:
+                limits:
+                  cpu: "1"
+                  memory: 2Gi
+                requests:
+                  cpu: "0.5"
+                  memory: 1Gi
+  users:
+    - name: mdb-admin
+      db: admin
+      passwordSecretRef:
+        name: mdb-admin-user-password
+      scramCredentialsSecretName: mdb-admin-user
+      roles:
+        - name: root
+          db: admin
+    - name: mdb-user
+      db: admin
+      passwordSecretRef:
+        name: mdb-user-password
+      scramCredentialsSecretName: mdb-user-scram
+      roles:
+        - name: restore
+          db: sample_mflix
+        - name: readWrite
+          db: sample_mflix
+    - name: search-sync-source
+      db: admin
+      passwordSecretRef:
+        name: ${MDB_RESOURCE_NAME}-search-sync-source-password
+      scramCredentialsSecretName: ${MDB_RESOURCE_NAME}-search-sync-source
+      roles:
+        - name: searchCoordinator
+          db: admin

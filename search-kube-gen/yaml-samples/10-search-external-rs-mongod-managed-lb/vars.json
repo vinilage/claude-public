@@ -1,0 +1,55 @@
+{
+  "id": "10-search-external-rs-mongod-managed-lb",
+  "label": "10 — External RS Mongod + Managed LB",
+  "docs_url": "https://www.mongodb.com/docs/kubernetes/current/",
+  "sections": [
+    {
+      "label": "Cluster",
+      "fields": [
+        {"id": "MDB_NS",                   "label": "Namespace",            "default": "mongodb"},
+        {"id": "MDB_SEARCH_RESOURCE_NAME", "label": "Search Resource Name", "default": "ext-rs"},
+        {"id": "MDB_EXTERNAL_CLUSTER_NAME","label": "External Cluster Name","default": "ext-mdb-rs"},
+        {"id": "MDB_VERSION",              "label": "MongoDB Version",      "default": "8.0.6-ent"},
+        {"id": "MDB_RS_MEMBERS",           "label": "RS Members",           "default": "3", "type": "number"},
+        {"id": "MDB_MONGOT_REPLICAS",      "label": "mongot Replicas",      "default": "2", "type": "number"}
+      ]
+    },
+    {
+      "label": "Credentials",
+      "fields": [
+        {"id": "MDB_ADMIN_USER_PASSWORD",       "label": "Admin Password",       "default": "admin-user-password-CHANGE-ME"},
+        {"id": "MDB_USER_PASSWORD",             "label": "User Password",        "default": "mdb-user-password-CHANGE-ME"},
+        {"id": "MDB_SEARCH_SYNC_USER_PASSWORD", "label": "Search Sync Password", "default": "search-sync-user-password-CHANGE-ME"}
+      ]
+    },
+    {
+      "label": "Ops Manager",
+      "fields": [
+        {"id": "OPS_MANAGER_API_URL",      "label": "API URL",      "default": "", "placeholder": "https://ops-manager.example.com"},
+        {"id": "OPS_MANAGER_ORG_ID",       "label": "Org ID",       "default": "", "placeholder": "your Ops Manager org ID"},
+        {"id": "OPS_MANAGER_PROJECT_NAME", "label": "Project Name", "default": "", "placeholder": "your project name"}
+      ]
+    },
+    {
+      "label": "TLS",
+      "fields": [
+        {"id": "MDB_TLS_SELF_SIGNED_ISSUER","label": "Self-Signed Issuer", "default": "selfsigned-bootstrap-issuer"},
+        {"id": "MDB_TLS_CA_CERT_NAME",      "label": "CA Cert Name",       "default": "my-selfsigned-ca"},
+        {"id": "MDB_TLS_CA_SECRET_NAME",    "label": "CA Secret Name",     "default": "root-secret"},
+        {"id": "MDB_TLS_CA_ISSUER",         "label": "CA Issuer",          "default": "my-ca-issuer"},
+        {"id": "MDB_TLS_CERT_SECRET_PREFIX","label": "Cert Secret Prefix", "default": "certs"}
+      ]
+    },
+    {
+      "label": "Derived Variables",
+      "derived": true,
+      "fields": [
+        {"id": "MDB_TLS_CA_CONFIGMAP",  "label": "CA ConfigMap",    "formula": "{MDB_EXTERNAL_CLUSTER_NAME}-ca"},
+        {"id": "MDB_PROXY_HOST",        "label": "Proxy Host",       "formula": "{MDB_SEARCH_RESOURCE_NAME}-search-0-proxy-svc.{MDB_NS}.svc.cluster.local:27028"},
+        {"id": "MDB_EXTERNAL_HOST_0",   "label": "External Host 0",  "formula": "{MDB_EXTERNAL_CLUSTER_NAME}-0.{MDB_EXTERNAL_CLUSTER_NAME}-svc.{MDB_NS}.svc.cluster.local:27017"},
+        {"id": "MDB_EXTERNAL_HOST_1",   "label": "External Host 1",  "formula": "{MDB_EXTERNAL_CLUSTER_NAME}-1.{MDB_EXTERNAL_CLUSTER_NAME}-svc.{MDB_NS}.svc.cluster.local:27017"},
+        {"id": "MDB_EXTERNAL_HOST_2",   "label": "External Host 2",  "formula": "{MDB_EXTERNAL_CLUSTER_NAME}-2.{MDB_EXTERNAL_CLUSTER_NAME}-svc.{MDB_NS}.svc.cluster.local:27017"}
+      ]
+    }
+  ]
+}

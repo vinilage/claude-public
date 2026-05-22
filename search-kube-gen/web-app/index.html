@@ -1,0 +1,1814 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MCK Search — YAML Generator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <style>
+    :root {
+      --green:   #00684A;
+      --bright:  #00ED64;
+      --dark:    #001E2B;
+      --bg:      #F9FBFA;
+      --border:  #E1E7E5;
+      --hover:   #F0F7F4;
+      --muted:   #718096;
+      --code-bg: #1A1A1A;
+      --code-border: #1E3A47;
+      --code-bar-text: #B6E4D0;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--bg);
+      color: var(--dark);
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* ── Header ──────────────────────────────────────────────────── */
+    header {
+      height: 52px;
+      flex-shrink: 0;
+      background: var(--dark);
+      border-bottom: 2px solid var(--green);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 24px;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: #fff;
+      font-size: 15px;
+      font-weight: 600;
+    }
+
+    .logo-leaf { color: var(--bright); font-size: 20px; line-height: 1; }
+
+    .badge {
+      background: var(--green);
+      color: #fff;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: .6px;
+      text-transform: uppercase;
+      padding: 2px 8px;
+      border-radius: 20px;
+    }
+
+    .docs-link {
+      color: rgba(255,255,255,.55);
+      font-size: 13px;
+      text-decoration: none;
+      transition: color .15s;
+    }
+    .docs-link:hover { color: var(--bright); }
+
+    /* ── Layout ──────────────────────────────────────────────────── */
+    .app {
+      display: flex;
+      flex: 1;
+      overflow: hidden;
+    }
+
+    /* ── Left panel ──────────────────────────────────────────────── */
+    .left {
+      width: 340px;
+      flex-shrink: 0;
+      background: #fff;
+      border-right: 1px solid var(--border);
+      overflow-y: auto;
+      padding: 20px 20px 32px;
+    }
+
+    /* ── Variant selector ────────────────────────────────────────── */
+    .variant-wrap {
+      margin-bottom: 20px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .variant-wrap .section-label { margin-top: 0; margin-bottom: 8px; }
+
+    .variant-wrap select {
+      width: 100%;
+      padding: 7px 28px 7px 10px;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      font-family: 'Inter', sans-serif;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--dark);
+      background: #FAFAFA url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%23718096' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat right 10px center;
+      -webkit-appearance: none;
+      appearance: none;
+      outline: none;
+      cursor: pointer;
+      transition: border-color .15s, background-color .15s;
+    }
+    .variant-wrap select:focus { border-color: var(--green); background-color: #fff; }
+
+    /* ── Form ────────────────────────────────────────────────────── */
+    .section-label {
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .8px;
+      color: var(--green);
+      margin: 22px 0 12px;
+    }
+
+    .field { margin-bottom: 13px; }
+
+    .field-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 4px;
+    }
+
+    .field-label span:first-child {
+      font-size: 12.5px;
+      font-weight: 500;
+      color: #2D3748;
+    }
+
+    .field-var {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 9.5px;
+      color: #A0AEC0;
+    }
+
+    .field input {
+      width: 100%;
+      padding: 7px 10px;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      color: var(--dark);
+      background: #FAFAFA;
+      outline: none;
+      transition: border-color .15s, background .15s;
+    }
+    .field input:focus {
+      border-color: var(--green);
+      background: #fff;
+    }
+    .field input::placeholder { color: #CBD5E0; }
+
+    .derived-heading {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .auto-badge {
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: .4px;
+      text-transform: uppercase;
+      background: #EBF8F5;
+      color: var(--green);
+      border: 1px solid #B2DDD3;
+      border-radius: 3px;
+      padding: 1px 5px;
+    }
+
+    .field input.derived {
+      background: var(--hover);
+      color: var(--muted);
+      cursor: default;
+    }
+
+    /* ── Right panel ─────────────────────────────────────────────── */
+    .right {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px 36px 40px;
+    }
+
+    .right-inner {
+      max-width: 920px;
+    }
+
+    .right-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+
+    .right-top h2 {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: .5px;
+    }
+
+    .btn-zip {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--green);
+      color: #fff;
+      border: none;
+      padding: 8px 16px;
+      border-radius: 4px;
+      font-family: 'Inter', sans-serif;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background .15s;
+    }
+    .btn-zip:hover { background: #005238; }
+    .btn-zip svg { flex-shrink: 0; }
+
+    /* ── YAML card ───────────────────────────────────────────────── */
+    .yaml-card {
+      border: 1px solid var(--code-border);
+      border-radius: 8px;
+      overflow: hidden;
+      margin-bottom: 16px;
+    }
+
+    .card-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 12px;
+      background: var(--dark);
+      border-bottom: 1px solid var(--code-border);
+      user-select: none;
+    }
+
+    .card-lang {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: .06em;
+      font-weight: 600;
+      background: var(--green);
+      color: #fff;
+      padding: 2px 7px;
+      border-radius: 4px;
+      flex-shrink: 0;
+    }
+
+    .card-filename {
+      flex: 1;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      color: var(--code-bar-text);
+    }
+
+    .btn-copy {
+      background: transparent;
+      color: var(--code-bar-text);
+      border: 1px solid var(--code-border);
+      padding: 3px 9px;
+      border-radius: 4px;
+      font-family: 'Inter', monospace;
+      font-size: 11px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background .1s, color .1s;
+    }
+    .btn-copy:hover { background: var(--code-border); color: var(--bright); }
+    .btn-copy.ok    { color: var(--bright); }
+
+    .card-body {
+      background: var(--code-bg);
+      padding: 14px 16px;
+      overflow-x: auto;
+    }
+
+    .card-body pre {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12.5px;
+      line-height: 1.65;
+      color: #D4D4D4;
+      margin: 0;
+      white-space: pre;
+    }
+
+    /* YAML syntax colours */
+    .yk { color: #7FBBE8; }
+    .yv { color: #CE9178; }
+    .yn { color: #B5CEA8; }
+    .yb { color: #569CD6; }
+    .ys { color: #6B7280; font-style: italic; }
+    .yc { color: #6A9955; }
+    .yp { color: #F87171; font-style: italic; }
+
+    /* ── Scrollbar ───────────────────────────────────────────────── */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #C0CAC8; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <span class="logo-leaf">🍃</span>
+    MCK Search YAML Generator
+    <span class="badge" id="variant-badge">Loading…</span>
+  </div>
+  <a class="docs-link" id="docs-link" href="#" target="_blank">↗ Docs</a>
+</header>
+
+<div class="app">
+
+  <!-- ── LEFT: variant selector + configuration form ───────────── -->
+  <aside class="left">
+
+    <div class="variant-wrap">
+      <div class="section-label">Variant</div>
+      <select id="variant-select" onchange="switchVariant(this.value)"></select>
+    </div>
+
+    <div id="form-sections"></div>
+
+  </aside>
+
+  <!-- ── RIGHT: YAML output ────────────────────────────────────── -->
+  <main class="right">
+    <div class="right-inner">
+      <div class="right-top">
+        <h2 id="right-title">Generated YAMLs</h2>
+        <button class="btn-zip" onclick="downloadZip()">
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+            <path d="M7 1v8M3.5 6l3.5 3.5L10.5 6M2 11h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          Download all (.zip)
+        </button>
+      </div>
+      <div id="cards"></div>
+    </div>
+  </main>
+
+</div>
+
+<script>
+// ── Injected by build.py ────────────────────────────────────────────
+const VARIANTS_DATA = {
+  "01-search-community-deploy": {
+    "id": "01-search-community-deploy",
+    "label": "01 — Community Deploy",
+    "docs_url": "https://www.mongodb.com/docs/kubernetes/current/tutorial/install-fts-vs-with-community/",
+    "sections": [
+      {
+        "label": "Cluster",
+        "fields": [
+          {
+            "id": "MDB_NS",
+            "label": "Namespace",
+            "default": "mongodb"
+          },
+          {
+            "id": "MDB_RESOURCE_NAME",
+            "label": "Resource Name",
+            "default": "mdbc-rs"
+          },
+          {
+            "id": "MDB_VERSION",
+            "label": "MongoDB Version",
+            "default": "8.0.6"
+          },
+          {
+            "id": "MDB_MEMBERS",
+            "label": "Replica Set Members",
+            "default": "3",
+            "type": "number"
+          }
+        ]
+      },
+      {
+        "label": "TLS / cert-manager",
+        "fields": [
+          {
+            "id": "CERT_MANAGER_NAMESPACE",
+            "label": "cert-manager Namespace",
+            "default": "cert-manager"
+          }
+        ]
+      },
+      {
+        "label": "Prerelease Image",
+        "fields": [
+          {
+            "id": "PRERELEASE_IMAGE_PULLSECRET",
+            "label": "Pull Secret (base64)",
+            "default": "",
+            "placeholder": "leave empty if not using prerelease"
+          }
+        ]
+      },
+      {
+        "label": "Auto-Embedding",
+        "fields": [
+          {
+            "id": "AUTO_EMBEDDING_API_KEY_SECRET_NAME",
+            "label": "API Key Secret Name",
+            "default": "voyage-api-keys"
+          },
+          {
+            "id": "PROVIDER_ENDPOINT",
+            "label": "Provider Endpoint",
+            "default": "https://ai.mongodb.com/v1/embeddings"
+          }
+        ]
+      },
+      {
+        "label": "Derived Variables",
+        "derived": true,
+        "fields": [
+          {
+            "id": "MDB_TLS_SELF_SIGNED_ISSUER",
+            "label": "Self-Signed Issuer",
+            "formula": "{MDB_RESOURCE_NAME}-selfsigned-cluster-issuer"
+          },
+          {
+            "id": "MDB_TLS_CA_CERT_NAME",
+            "label": "CA Cert Name",
+            "formula": "{MDB_RESOURCE_NAME}-selfsigned-ca"
+          },
+          {
+            "id": "MDB_TLS_CA_SECRET_NAME",
+            "label": "CA Secret Name",
+            "formula": "{MDB_RESOURCE_NAME}-ca"
+          },
+          {
+            "id": "MDB_TLS_CA_ISSUER",
+            "label": "CA Issuer",
+            "formula": "{MDB_RESOURCE_NAME}-cluster-issuer"
+          },
+          {
+            "id": "MDB_TLS_CA_CONFIGMAP",
+            "label": "CA ConfigMap",
+            "formula": "{MDB_RESOURCE_NAME}-ca-configmap"
+          },
+          {
+            "id": "MDB_TLS_SERVER_CERT_SECRET_NAME",
+            "label": "Server Cert Secret",
+            "formula": "{MDB_RESOURCE_NAME}-tls"
+          },
+          {
+            "id": "MDB_SEARCH_TLS_SECRET_NAME",
+            "label": "Search TLS Secret",
+            "formula": "{MDB_RESOURCE_NAME}-search-tls"
+          }
+        ]
+      }
+    ],
+    "templates": [
+      {
+        "file": "01_0048_configure_prerelease_image_pullsecret.yaml",
+        "raw": "apiVersion: v1\nkind: Secret\nmetadata:\n  name: prerelease-image-pullsecret\ndata:\n  .dockerconfigjson: \"${PRERELEASE_IMAGE_PULLSECRET}\"\ntype: kubernetes.io/dockerconfigjson\n"
+      },
+      {
+        "file": "01_0307_prepare_cert_manager_issuer.yaml",
+        "raw": "apiVersion: cert-manager.io/v1\nkind: ClusterIssuer\nmetadata:\n  name: ${MDB_TLS_SELF_SIGNED_ISSUER}\nspec:\n  selfSigned: {}\n---\napiVersion: cert-manager.io/v1\nkind: Certificate\nmetadata:\n  name: ${MDB_TLS_CA_CERT_NAME}\n  namespace: ${CERT_MANAGER_NAMESPACE}\nspec:\n  isCA: true\n  commonName: ${MDB_TLS_CA_CERT_NAME}\n  secretName: ${MDB_TLS_CA_SECRET_NAME}\n  privateKey:\n    algorithm: ECDSA\n    size: 256\n  issuerRef:\n    name: ${MDB_TLS_SELF_SIGNED_ISSUER}\n    kind: ClusterIssuer\n---\napiVersion: cert-manager.io/v1\nkind: ClusterIssuer\nmetadata:\n  name: ${MDB_TLS_CA_ISSUER}\nspec:\n  ca:\n    secretName: ${MDB_TLS_CA_SECRET_NAME}\n"
+      },
+      {
+        "file": "01_0308_issue_tls_certificates.yaml",
+        "raw": "apiVersion: cert-manager.io/v1\nkind: Certificate\nmetadata:\n  name: ${MDB_RESOURCE_NAME}-server-tls\n  namespace: ${MDB_NS}\nspec:\n  secretName: ${MDB_TLS_SERVER_CERT_SECRET_NAME}\n  issuerRef:\n    name: ${MDB_TLS_CA_ISSUER}\n    kind: ClusterIssuer\n  duration: 240h0m0s\n  renewBefore: 120h0m0s\n  usages:\n    - digital signature\n    - key encipherment\n    - server auth\n    - client auth\n  dnsNames:\n    - \"*.${MDB_RESOURCE_NAME}-svc.${MDB_NS}.svc.cluster.local\"\n---\napiVersion: cert-manager.io/v1\nkind: Certificate\nmetadata:\n  name: ${MDB_RESOURCE_NAME}-search-tls\n  namespace: ${MDB_NS}\nspec:\n  secretName: ${MDB_SEARCH_TLS_SECRET_NAME}\n  issuerRef:\n    name: ${MDB_TLS_CA_ISSUER}\n    kind: ClusterIssuer\n  duration: 240h0m0s\n  renewBefore: 120h0m0s\n  usages:\n    - digital signature\n    - key encipherment\n    - server auth\n    - client auth\n  dnsNames:\n    - \"*.${MDB_RESOURCE_NAME}-search-svc.${MDB_NS}.svc.cluster.local\"\n"
+      },
+      {
+        "file": "01_0310_create_mongodb_community_resource.yaml",
+        "raw": "apiVersion: mongodbcommunity.mongodb.com/v1\nkind: MongoDBCommunity\nmetadata:\n  name: ${MDB_RESOURCE_NAME}\nspec:\n  version: ${MDB_VERSION}\n  type: ReplicaSet\n  members: ${MDB_MEMBERS}\n  security:\n    tls:\n      enabled: true\n      certificateKeySecretRef:\n        name: ${MDB_TLS_SERVER_CERT_SECRET_NAME}\n      caConfigMapRef:\n        name: ${MDB_TLS_CA_CONFIGMAP}\n    authentication:\n      ignoreUnknownUsers: true\n      modes:\n        - SCRAM\n  agent:\n    logLevel: DEBUG\n  statefulSet:\n    spec:\n      template:\n        spec:\n          containers:\n            - name: mongod\n              resources:\n                limits:\n                  cpu: \"2\"\n                  memory: 2Gi\n                requests:\n                  cpu: \"1\"\n                  memory: 1Gi\n            - name: mongodb-agent\n              resources:\n                limits:\n                  cpu: \"1\"\n                  memory: 2Gi\n                requests:\n                  cpu: \"0.5\"\n                  memory: 1Gi\n  users:\n    - name: mdb-admin\n      db: admin\n      passwordSecretRef:\n        name: mdb-admin-user-password\n      scramCredentialsSecretName: mdb-admin-user\n      roles:\n        - name: root\n          db: admin\n    - name: mdb-user\n      db: admin\n      passwordSecretRef:\n        name: mdb-user-password\n      scramCredentialsSecretName: mdb-user-scram\n      roles:\n        - name: restore\n          db: sample_mflix\n        - name: readWrite\n          db: sample_mflix\n    - name: search-sync-source\n      db: admin\n      passwordSecretRef:\n        name: ${MDB_RESOURCE_NAME}-search-sync-source-password\n      scramCredentialsSecretName: ${MDB_RESOURCE_NAME}-search-sync-source\n      roles:\n        - name: searchCoordinator\n          db: admin\n"
+      },
+      {
+        "file": "01_0320_create_mongodb_search_resource.yaml",
+        "raw": "apiVersion: mongodb.com/v1\nkind: MongoDBSearch\nmetadata:\n  name: ${MDB_RESOURCE_NAME}\nspec:\n  security:\n    tls:\n      certificateKeySecretRef:\n        name: ${MDB_SEARCH_TLS_SECRET_NAME}\n  resourceRequirements:\n    limits:\n      cpu: \"3\"\n      memory: 5Gi\n    requests:\n      cpu: \"2\"\n      memory: 3Gi\n"
+      },
+      {
+        "file": "01_0322_create_auto_embed_mongodb_search_resource.yaml",
+        "raw": "apiVersion: mongodb.com/v1\nkind: MongoDBSearch\nmetadata:\n  name: ${MDB_RESOURCE_NAME}\nspec:\n  security:\n    tls:\n      certificateKeySecretRef:\n        name: ${MDB_SEARCH_TLS_SECRET_NAME}\n  resourceRequirements:\n    limits:\n      cpu: \"3\"\n      memory: 5Gi\n    requests:\n      cpu: \"2\"\n      memory: 3Gi\n  autoEmbedding:\n    providerEndpoint: ${PROVIDER_ENDPOINT}\n    embeddingModelAPIKeySecret:\n      name: ${AUTO_EMBEDDING_API_KEY_SECRET_NAME}\n"
+      }
+    ]
+  },
+  "02-search-enterprise-deploy": {
+    "id": "02-search-enterprise-deploy",
+    "label": "02 — Enterprise Deploy",
+    "docs_url": "https://www.mongodb.com/docs/kubernetes/current/tutorial/install-fts-vs-with-enterprise/",
+    "sections": [
+      {
+        "label": "Cluster",
+        "fields": [
+          {
+            "id": "MDB_NS",
+            "label": "Namespace",
+            "default": "mongodb"
+          },
+          {
+            "id": "MDB_RESOURCE_NAME",
+            "label": "Resource Name",
+            "default": "mdb-rs"
+          },
+          {
+            "id": "MDB_VERSION",
+            "label": "MongoDB Version",
+            "default": "8.0.6-ent"
+          },
+          {
+            "id": "MDB_MEMBERS",
+            "label": "Replica Set Members",
+            "default": "3",
+            "type": "number"
+          }
+        ]
+      },
+      {
+        "label": "TLS / cert-manager",
+        "fields": [
+          {
+            "id": "CERT_MANAGER_NAMESPACE",
+            "label": "cert-manager Namespace",
+            "default": "cert-manager"
+          },
+          {
+            "id": "MDB_TLS_SELF_SIGNED_ISSUER",
+            "label": "Self-Signed Issuer",
+            "default": "selfsigned-bootstrap-issuer"
+          },
+          {
+            "id": "MDB_TLS_CA_CERT_NAME",
+            "label": "CA Cert Name",
+            "default": "my-selfsigned-ca"
+          },
+          {
+            "id": "MDB_TLS_CA_SECRET_NAME",
+            "label": "CA Secret Name",
+            "default": "root-secret"
+          },
+          {
+            "id": "MDB_TLS_CA_ISSUER",
+            "label": "CA Issuer",
+            "default": "my-ca-issuer"
+          },
+          {
+            "id": "MDB_TLS_CERT_SECRET_PREFIX",
+            "label": "Cert Secret Prefix",
+            "default": "certs"
+          }
+        ]
+      },
+      {
+        "label": "Prerelease Image",
+        "fields": [
+          {
+            "id": "PRERELEASE_IMAGE_PULLSECRET",
+            "label": "Pull Secret (base64)",
+            "default": "",
+            "placeholder": "leave empty if not using prerelease"
+          }
+        ]
+      },
+      {
+        "label": "Derived Variables",
+        "derived": true,
+        "fields": [
+          {
+            "id": "MDB_TLS_CA_CONFIGMAP",
+            "label": "CA ConfigMap",
+            "formula": "{MDB_RESOURCE_NAME}-ca-configmap"
+          },
+          {
+            "id": "MDB_TLS_SERVER_CERT_SECRET_NAME",
+            "label": "Server Cert Secret",
+            "formula": "{MDB_TLS_CERT_SECRET_PREFIX}-{MDB_RESOURCE_NAME}-cert"
+          },
+          {
+            "id": "MDB_SEARCH_TLS_SECRET_NAME",
+            "label": "Search TLS Secret",
+            "formula": "{MDB_RESOURCE_NAME}-search-tls"
+          }
+        ]
+      }
+    ],
+    "templates": [
+      {
+        "file": "02_0048_configure_prerelease_image_pullsecret.yaml",
+        "raw": "apiVersion: v1\nkind: Secret\nmetadata:\n  name: prerelease-image-pullsecret\ndata:\n  .dockerconfigjson: \"${PRERELEASE_IMAGE_PULLSECRET}\"\ntype: kubernetes.io/dockerconfigjson\n"
+      },
+      {
+        "file": "02_0302_configure_tls_prerequisites.yaml",
+        "raw": "apiVersion: cert-manager.io/v1\nkind: ClusterIssuer\nmetadata:\n  name: ${MDB_TLS_SELF_SIGNED_ISSUER}\nspec:\n  selfSigned: {}\n---\napiVersion: cert-manager.io/v1\nkind: Certificate\nmetadata:\n  name: ${MDB_TLS_CA_CERT_NAME}\n  namespace: ${CERT_MANAGER_NAMESPACE}\nspec:\n  isCA: true\n  commonName: ${MDB_TLS_CA_CERT_NAME}\n  secretName: ${MDB_TLS_CA_SECRET_NAME}\n  privateKey:\n    algorithm: ECDSA\n    size: 256\n  issuerRef:\n    name: ${MDB_TLS_SELF_SIGNED_ISSUER}\n    kind: ClusterIssuer\n---\napiVersion: cert-manager.io/v1\nkind: ClusterIssuer\nmetadata:\n  name: ${MDB_TLS_CA_ISSUER}\nspec:\n  ca:\n    secretName: ${MDB_TLS_CA_SECRET_NAME}\n"
+      },
+      {
+        "file": "02_0304_generate_tls_certificates.yaml",
+        "raw": "apiVersion: cert-manager.io/v1\nkind: Certificate\nmetadata:\n  name: ${MDB_RESOURCE_NAME}-server-tls\n  namespace: ${MDB_NS}\nspec:\n  secretName: ${MDB_TLS_SERVER_CERT_SECRET_NAME}\n  issuerRef:\n    name: ${MDB_TLS_CA_ISSUER}\n    kind: ClusterIssuer\n  duration: 240h0m0s\n  renewBefore: 120h0m0s\n  usages:\n    - digital signature\n    - key encipherment\n    - server auth\n    - client auth\n  dnsNames:\n    - \"*.${MDB_RESOURCE_NAME}-svc.${MDB_NS}.svc.cluster.local\"\n---\napiVersion: cert-manager.io/v1\nkind: Certificate\nmetadata:\n  name: ${MDB_RESOURCE_NAME}-search-tls\n  namespace: ${MDB_NS}\nspec:\n  secretName: ${MDB_SEARCH_TLS_SECRET_NAME}\n  issuerRef:\n    name: ${MDB_TLS_CA_ISSUER}\n    kind: ClusterIssuer\n  duration: 240h0m0s\n  renewBefore: 120h0m0s\n  usages:\n    - digital signature\n    - key encipherment\n    - server auth\n    - client auth\n  dnsNames:\n    - \"*.${MDB_RESOURCE_NAME}-search-svc.${MDB_NS}.svc.cluster.local\"\n"
+      },
+      {
+        "file": "02_0305_create_mongodb_database_resource.yaml",
+        "raw": "apiVersion: mongodb.com/v1\nkind: MongoDB\nmetadata:\n  name: ${MDB_RESOURCE_NAME}\nspec:\n  members: ${MDB_MEMBERS}\n  version: ${MDB_VERSION}\n  type: ReplicaSet\n  opsManager:\n    configMapRef:\n      name: om-project\n  credentials: om-credentials\n  security:\n    authentication:\n      enabled: true\n      ignoreUnknownUsers: true\n      modes:\n      - SCRAM\n    certsSecretPrefix: ${MDB_TLS_CERT_SECRET_PREFIX}\n    tls:\n      enabled: true\n      ca: ${MDB_TLS_CA_CONFIGMAP}\n  agent:\n    logLevel: INFO\n  podSpec:\n    podTemplate:\n      spec:\n        containers:\n        - name: mongodb-enterprise-database\n          resources:\n            limits:\n              cpu: \"2\"\n              memory: 2Gi\n            requests:\n              cpu: \"1\"\n              memory: 1Gi\n"
+      },
+      {
+        "file": "02_0315_create_mongodb_users.yaml",
+        "raw": "apiVersion: mongodb.com/v1\nkind: MongoDBUser\nmetadata:\n  name: mdb-admin\nspec:\n  username: mdb-admin\n  db: admin\n  mongodbResourceRef:\n    name: ${MDB_RESOURCE_NAME}\n  passwordSecretKeyRef:\n    name: mdb-admin-user-password\n    key: password\n  roles:\n  - name: root\n    db: admin\n---\napiVersion: mongodb.com/v1\nkind: MongoDBUser\nmetadata:\n  name: search-sync-source-user\nspec:\n  username: search-sync-source\n  db: admin\n  mongodbResourceRef:\n    name: ${MDB_RESOURCE_NAME}\n  passwordSecretKeyRef:\n    name: ${MDB_RESOURCE_NAME}-search-sync-source-password\n    key: password\n  roles:\n  - name: searchCoordinator\n    db: admin\n---\napiVersion: mongodb.com/v1\nkind: MongoDBUser\nmetadata:\n  name: mdb-user\nspec:\n  username: mdb-user\n  db: admin\n  mongodbResourceRef:\n    name: ${MDB_RESOURCE_NAME}\n  passwordSecretKeyRef:\n    name: mdb-user-password\n    key: password\n  roles:\n  - name: readWrite\n    db: sample_mflix\n"
+      },
+      {
+        "file": "02_0320_create_mongodb_search_resource.yaml",
+        "raw": "apiVersion: mongodb.com/v1\nkind: MongoDBSearch\nmetadata:\n  name: ${MDB_RESOURCE_NAME}\nspec:\n  security:\n    tls:\n      certificateKeySecretRef:\n        name: ${MDB_SEARCH_TLS_SECRET_NAME}\n  resourceRequirements:\n    limits:\n      cpu: \"3\"\n      memory: 5Gi\n    requests:\n      cpu: \"2\"\n      memory: 3Gi\n"
+      }
+    ]
+  },
+  "03-search-query-usage": {
+    "id": "03-search-query-usage",
+    "label": "03 — Query Usage (Community)",
+    "docs_url": "https://www.mongodb.com/docs/kubernetes/current/tutorial/install-fts-vs-with-community/",
+    "sections": [
+      {
+        "label": "Cluster",
+        "fields": [
+          {
+            "id": "MDB_VERSION",
+            "label": "MongoDB Version",
+            "default": "8.0.6"
+          },
+          {
+            "id": "MDB_TLS_CA_CONFIGMAP",
+            "label": "CA ConfigMap",
+            "default": "mdbc-rs-ca-configmap"
+          }
+        ]
+      }
+    ],
+    "templates": [
+      {
+        "file": "03_0410_run_mongodb_tools_pod.yaml",
+        "raw": "apiVersion: v1\nkind: Pod\nmetadata:\n  name: mongodb-tools-pod\n  labels:\n    app: mongodb-tools\nspec:\n  containers:\n  - name: mongodb-tools\n    image: mongodb/mongodb-community-server:${MDB_VERSION}-ubi8\n    command: [\"/bin/bash\", \"-c\"]\n    args: [\"sleep infinity\"]\n    volumeMounts:\n    - name: mongo-ca\n      mountPath: /tls\n      readOnly: true\n  restartPolicy: Never\n  volumes:\n  - name: mongo-ca\n    configMap:\n      name: ${MDB_TLS_CA_CONFIGMAP}\n      optional: true\n      items:\n      - key: ca.crt\n        path: ca.crt\n"
+      }
+    ]
+  },
+  "04-search-external-mongod": {
+    "id": "04-search-external-mongod",
+    "label": "04 — External Mongod",
+    "docs_url": "https://www.mongodb.com/docs/kubernetes/current/tutorial/install-fts-vs-with-community/",
+    "sections": [
+      {
+        "label": "Cluster",
+        "fields": [
+          {
+            "id": "MDB_NS",
+            "label": "Namespace",
+            "default": "mongodb"
+          },
+          {
+            "id": "MDB_RESOURCE_NAME",
+            "label": "Resource Name",
+            "default": "mdbc-rs"
+          },
+          {
+            "id": "MDB_VERSION",
+            "label": "MongoDB Version",
+            "default": "8.0.6"
+          }
+        ]
+      },
+      {
+        "label": "Search Node",
+        "fields": [
+          {
+            "id": "MDB_SEARCH_RESOURCE_NAME",
+            "label": "Search Resource Name",
+            "default": "mdbs"
+          },
+          {
+            "id": "MDB_SEARCH_SERVICE_NAME",
+            "label": "Search Service Name",
+            "default": "mdbs-search"
+          },
+          {
+            "id": "MDB_SEARCH_HOSTNAME",
+            "label": "Search Hostname",
+            "default": "mdbs-search.example.com"
+          },
+          {
+            "id": "SEARCH_IP",
+            "label": "Search LB IP",
+            "default": "",
+            "placeholder": "set after LoadBalancer IP is assigned"
+          },
+          {
+            "id": "MDB_SEARCH_TLS_SECRET_NAME",
+            "label": "Search TLS Secret",
+            "default": "mdbs-search-tls"
+          }
+        ]
+      },
+      {
+        "label": "TLS / cert-manager",
+        "fields": [
+          {
+            "id": "CERT_MANAGER_NAMESPACE",
+            "label": "cert-manager Namespace",
+            "default": "cert-manager"
+          },
+          {
+            "id": "MDB_TLS_CA_SECRET_NAME",
+            "label": "CA Secret Name",
+            "default": "ca"
+          }
+        ]
+      },
+      {
+        "label": "Prerelease Image",
+        "fields": [
+          {
+            "id": "PRERELEASE_IMAGE_PULLSECRET",
+            "label": "Pull Secret (base64)",
+            "default": "",
+            "placeholder": "leave empty if not using prerelease"
+          }
+        ]
+      },
+      {
+        "label": "Derived Variables",
+        "derived": true,
+        "fields": [
+          {
+            "id": "MDB_TLS_SELF_SIGNED_ISSUER",
+            "label": "Self-Signed Issuer",
+            "formula": "{MDB_RESOURCE_NAME}-selfsigned-cluster-issuer"
+          },
+          {
+            "id": "MDB_TLS_CA_CERT_NAME",
+            "label": "CA Cert Name",
+            "formula": "{MDB_RESOURCE_NAME}-selfsigned-ca"
+          },
+          {
+            "id": "MDB_TLS_CA_ISSUER",
+            "label": "CA Issuer",
+            "formula": "{MDB_RESOURCE_NAME}-cluster-issuer"
+          },
+          {
+            "id": "MDB_TLS_CA_CONFIGMAP",
+            "label": "CA ConfigMap",
+            "formula": "{MDB_RESOURCE_NAME}-ca-configmap"
+          },
+          {
+            "id": "MDB_TLS_SERVER_CERT_SECRET_NAME",
+            "label": "Server Cert Secret",
+            "formula": "{MDB_RESOURCE_NAME}-tls"
+          },
+          {
+            "id": "MDB_EXTERNAL_HOST_0",
+            "label": "External Host 0",
+            "formula": "{MDB_RESOURCE_NAME}-0.{MDB_RESOURCE_NAME}-svc.{MDB_NS}.svc.cluster.local:27017"
+          },
+          {
+            "id": "MDB_EXTERNAL_HOST_1",
+            "label": "External Host 1",
+            "formula": "{MDB_RESOURCE_NAME}-1.{MDB_RESOURCE_NAME}-svc.{MDB_NS}.svc.cluster.local:27017"
+          },
+          {
+            "id": "MDB_EXTERNAL_HOST_2",
+            "label": "External Host 2",
+            "formula": "{MDB_RESOURCE_NAME}-2.{MDB_RESOURCE_NAME}-svc.{MDB_NS}.svc.cluster.local:27017"
+          }
+        ]
+      }
+    ],
+    "templates": [
+      {
+        "file": "04_0048_configure_prerelease_image_pullsecret.yaml",
+        "raw": "apiVersion: v1\nkind: Secret\nmetadata:\n  name: prerelease-image-pullsecret\ndata:\n  .dockerconfigjson: \"${PRERELEASE_IMAGE_PULLSECRET}\"\ntype: kubernetes.io/dockerconfigjson\n"
+      },
+      {
+        "file": "04_0306_prepare_cert_manager_issuer.yaml",
+        "raw": "apiVersion: cert-manager.io/v1\nkind: ClusterIssuer\nmetadata:\n  name: ${MDB_TLS_SELF_SIGNED_ISSUER}\nspec:\n  selfSigned: {}\n---\napiVersion: cert-manager.io/v1\nkind: Certificate\nmetadata:\n  name: ${MDB_TLS_CA_CERT_NAME}\n  namespace: ${CERT_MANAGER_NAMESPACE}\nspec:\n  isCA: true\n  commonName: ${MDB_TLS_CA_CERT_NAME}\n  secretName: ${MDB_TLS_CA_SECRET_NAME}\n  privateKey:\n    algorithm: ECDSA\n    size: 256\n  issuerRef:\n    name: ${MDB_TLS_SELF_SIGNED_ISSUER}\n    kind: ClusterIssuer\n---\napiVersion: cert-manager.io/v1\nkind: ClusterIssuer\nmetadata:\n  name: ${MDB_TLS_CA_ISSUER}\nspec:\n  ca:\n    secretName: ${MDB_TLS_CA_SECRET_NAME}\n"
+      },
+      {
+        "file": "04_0307_issue_tls_certificates.yaml",
+        "raw": "apiVersion: cert-manager.io/v1\nkind: Certificate\nmetadata:\n  name: ${MDB_RESOURCE_NAME}-server-tls\n  namespace: ${MDB_NS}\nspec:\n  secretName: ${MDB_TLS_SERVER_CERT_SECRET_NAME}\n  issuerRef:\n    name: ${MDB_TLS_CA_ISSUER}\n    kind: ClusterIssuer\n  duration: 240h0m0s\n  renewBefore: 120h0m0s\n  usages:\n    - digital signature\n    - key encipherment\n    - server auth\n    - client auth\n  dnsNames:\n    - \"*.${MDB_RESOURCE_NAME}-svc.${MDB_NS}.svc.cluster.local\"\n---\napiVersion: cert-manager.io/v1\nkind: Certificate\nmetadata:\n  name: ${MDB_SEARCH_RESOURCE_NAME}-search-tls\n  namespace: ${MDB_NS}\nspec:\n  secretName: ${MDB_SEARCH_TLS_SECRET_NAME}\n  issuerRef:\n    name: ${MDB_TLS_CA_ISSUER}\n    kind: ClusterIssuer\n  duration: 240h0m0s\n  renewBefore: 120h0m0s\n  usages:\n    - digital signature\n    - key encipherment\n    - server auth\n    - client auth\n  dnsNames:\n    - \"*.${MDB_SEARCH_RESOURCE_NAME}-search-svc.${MDB_NS}.svc.cluster.local\"\n"
+      },
+      {
+        "file": "04_0310_create_mongodb_community_resource.yaml",
+        "raw": "apiVersion: mongodbcommunity.mongodb.com/v1\nkind: MongoDBCommunity\nmetadata:\n  name: ${MDB_RESOURCE_NAME}\nspec:\n  version: ${MDB_VERSION}\n  type: ReplicaSet\n  members: 3\n  security:\n    tls:\n      enabled: true\n      certificateKeySecretRef:\n        name: ${MDB_TLS_SERVER_CERT_SECRET_NAME}\n      caConfigMapRef:\n        name: ${MDB_TLS_CA_CONFIGMAP}\n    authentication:\n      ignoreUnknownUsers: true\n      modes:\n        - SCRAM\n  additionalMongodConfig:\n    setParameter:\n      mongotHost: ${MDB_SEARCH_HOSTNAME}:27028\n      searchIndexManagementHostAndPort: ${MDB_SEARCH_HOSTNAME}:27028\n      skipAuthenticationToSearchIndexManagementServer: false\n      searchTLSMode: requireTLS\n      useGrpcForSearch: true\n  agent:\n    logLevel: DEBUG\n  statefulSet:\n    spec:\n      template:\n        spec:\n          containers:\n            - name: mongod\n              resources:\n                limits:\n                  cpu: \"2\"\n                  memory: 2Gi\n                requests:\n                  cpu: \"1\"\n                  memory: 1Gi\n            - name: mongodb-agent\n              resources:\n                limits:\n                  cpu: \"1\"\n                  memory: 2Gi\n                requests:\n                  cpu: \"0.5\"\n                  memory: 1Gi\n  users:\n    - name: mdb-admin\n      db: admin\n      passwordSecretRef:\n        name: mdb-admin-user-password\n      scramCredentialsSecretName: mdb-admin-user\n      roles:\n        - name: root\n          db: admin\n    - name: mdb-user\n      db: admin\n      passwordSecretRef:\n        name: mdb-user-password\n      scramCredentialsSecretName: mdb-user-scram\n      roles:\n        - name: restore\n          db: sample_mflix\n        - name: readWrite\n          db: sample_mflix\n    - name: search-sync-source\n      db: admin\n      passwordSecretRef:\n        name: ${MDB_RESOURCE_NAME}-search-sync-source-password\n      scramCredentialsSecretName: ${MDB_RESOURCE_NAME}-search-sync-source\n      roles:\n        - name: searchCoordinator\n          db: admin\n"
+      },
+      {
+        "file": "04_0320_create_mongodb_search_resource.yaml",
+        "raw": "apiVersion: mongodb.com/v1\nkind: MongoDBSearch\nmetadata:\n  name: ${MDB_SEARCH_RESOURCE_NAME}\nspec:\n  source:\n    external:\n      hostAndPorts:\n        - ${MDB_EXTERNAL_HOST_0}\n        - ${MDB_EXTERNAL_HOST_1}\n        - ${MDB_EXTERNAL_HOST_2}\n      tls:\n        ca:\n          name: ${MDB_TLS_CA_SECRET_NAME}\n    username: search-sync-source\n    passwordSecretRef:\n      name: ${MDB_RESOURCE_NAME}-search-sync-source-password\n      key: password\n  security:\n    tls:\n      certificateKeySecretRef:\n        name: ${MDB_SEARCH_TLS_SECRET_NAME}\n  resourceRequirements:\n    limits:\n      cpu: \"3\"\n      memory: 5Gi\n    requests:\n      cpu: \"2\"\n      memory: 3Gi\n"
+      },
+      {
+        "file": "04_0322_create_search_loadbalancer_service.yaml",
+        "raw": "apiVersion: v1\nkind: Service\nmetadata:\n  name: ${MDB_SEARCH_SERVICE_NAME}\nspec:\n  type: LoadBalancer\n  selector:\n    app: ${MDB_SEARCH_RESOURCE_NAME}-search-svc\n  ports:\n    - name: mongot\n      port: 27028\n      targetPort: 27028\n"
+      },
+      {
+        "file": "04_0323_update_coredns_configmap.yaml",
+        "raw": "apiVersion: v1\nkind: ConfigMap\nmetadata:\n  name: coredns\ndata:\n  Corefile: |\n    .:53 {\n        errors\n        health {\n           lameduck 5s\n        }\n        ready\n        kubernetes cluster.local in-addr.arpa ip6.arpa {\n           pods insecure\n           fallthrough in-addr.arpa ip6.arpa\n           ttl 30\n        }\n        prometheus :9153\n        forward . /etc/resolv.conf {\n           max_concurrent 1000\n        }\n        cache 30\n        loop\n        reload\n        loadbalance\n        hosts {\n           ${SEARCH_IP} ${MDB_SEARCH_HOSTNAME}\n           fallthrough\n        }\n    }\n"
+      }
+    ]
+  },
+  "07-search-external-sharded-mongod-managed-lb": {
+    "id": "07-search-external-sharded-mongod-managed-lb",
+    "label": "07 — External Sharded + Managed LB",
+    "docs_url": "https://www.mongodb.com/docs/kubernetes/current/",
+    "sections": [
+      {
+        "label": "Cluster",
+        "fields": [
+          {
+            "id": "MDB_NS",
+            "label": "Namespace",
+            "default": "mongodb"
+          },
+          {
+            "id": "MDB_SEARCH_RESOURCE_NAME",
+            "label": "Search Resource Name",
+            "default": "ext-sh"
+          },
+          {
+            "id": "MDB_EXTERNAL_CLUSTER_NAME",
+            "label": "External Cluster Name",
+            "default": "",
+            "placeholder": "name of your external sharded cluster"
+          },
+          {
+            "id": "MDB_VERSION",
+            "label": "MongoDB Version",
+            "default": "8.0.6-ent"
+          },
+          {
+            "id": "MDB_MONGOT_REPLICAS",
+            "label": "mongot Replicas",
+            "default": "2",
+            "type": "number"
+          }
+        ]
+      },
+      {
+        "label": "External MongoDB Shards",
+        "fields": [
+          {
+            "id": "MDB_EXTERNAL_DOMAIN",
+            "label": "External Domain",
+            "default": "",
+            "placeholder": "your.domain.com"
+          },
+          {
+            "id": "MDB_EXTERNAL_MONGOS_HOST",
+            "label": "External Mongos Host",
+            "default": "",
+            "placeholder": "host:27017"
+          },
+          {
+            "id": "MDB_EXTERNAL_SHARD_0_NAME",
+            "label": "Shard 0 Name",
+            "default": "",
+            "placeholder": "shard0"
+          },
+          {
+            "id": "MDB_EXTERNAL_SHARD_0_HOST",
+            "label": "Shard 0 Host",
+            "default": "",
+            "placeholder": "host:27017"
+          },
+          {
+            "id": "MDB_EXTERNAL_SHARD_1_NAME",
+            "label": "Shard 1 Name",
+            "default": "",
+            "placeholder": "shard1"
+          },
+          {
+            "id": "MDB_EXTERNAL_SHARD_1_HOST",
+            "label": "Shard 1 Host",
+            "default": "",
+            "placeholder": "host:27017"
+          }
+        ]
+      },
+      {
+        "label": "Credentials",
+        "fields": [
+          {
+            "id": "MDB_ADMIN_USER_PASSWORD",
+            "label": "Admin Password",
+            "default": "admin-user-password-CHANGE-ME"
+          },
+          {
+            "id": "MDB_USER_PASSWORD",
+            "label": "User Password",
+            "default": "mdb-user-password-CHANGE-ME"
+          },
+          {
+            "id": "MDB_SEARCH_SYNC_USER_PASSWORD",
+            "label": "Search Sync Password",
+            "default": "search-sync-user-password-CHANGE-ME"
+          }
+        ]
+      },
+      {
+        "label": "Ops Manager",
+        "fields": [
+          {
+            "id": "OPS_MANAGER_API_URL",
+            "label": "API URL",
+            "default": "",
+            "placeholder": "https://ops-manager.example.com"
+          },
+          {
+            "id": "OPS_MANAGER_ORG_ID",
+            "label": "Org ID",
+            "default": "",
+            "placeholder": "your Ops Manager org ID"
+          },
+          {
+            "id": "OPS_MANAGER_PROJECT_NAME",
+            "label": "Project Name",
+            "default": "",
+            "placeholder": "your project name"
+          }
+        ]
+      },
+      {
+        "label": "TLS",
+        "fields": [
+          {
+            "id": "MDB_TLS_SELF_SIGNED_ISSUER",
+            "label": "Self-Signed Issuer",
+            "default": "selfsigned-bootstrap-issuer"
+          },
+          {
+            "id": "MDB_TLS_CA_CERT_NAME",
+            "label": "CA Cert Name",
+            "default": "my-selfsigned-ca"
+          },
+          {
+            "id": "MDB_TLS_CA_SECRET_NAME",
+            "label": "CA Secret Name",
+            "default": "root-secret"
+          },
+          {
+            "id": "MDB_TLS_CA_ISSUER",
+            "label": "CA Issuer",
+            "default": "my-ca-issuer"
+          },
+          {
+            "id": "MDB_TLS_CERT_SECRET_PREFIX",
+            "label": "Cert Secret Prefix",
+            "default": "certs"
+          },
+          {
+            "id": "MDB_TLS_CA_CONFIGMAP",
+            "label": "CA ConfigMap",
+            "default": "mongodb-ca"
+          },
+          {
+            "id": "HOSTS_ENTRIES",
+            "label": "CoreDNS Hosts Entries",
+            "default": "",
+            "placeholder": "computed from pod IPs at runtime — fill after deployment"
+          }
+        ]
+      },
+      {
+        "label": "Derived Variables",
+        "derived": true,
+        "fields": [
+          {
+            "id": "MDB_PROXY_HOST_SHARD_0",
+            "label": "Proxy Host Shard 0",
+            "formula": "{MDB_SEARCH_RESOURCE_NAME}-search-0-{MDB_EXTERNAL_SHARD_0_NAME}-proxy-svc.{MDB_NS}.svc.cluster.local:27028"
+          },
+          {
+            "id": "MDB_PROXY_HOST_SHARD_1",
+            "label": "Proxy Host Shard 1",
+            "formula": "{MDB_SEARCH_RESOURCE_NAME}-search-0-{MDB_EXTERNAL_SHARD_1_NAME}-proxy-svc.{MDB_NS}.svc.cluster.local:27028"
+          }
+        ]
+      }
+    ],
+    "templates": [
+      {
+        "file": "07_0300_internal_create_ops_manager_resources.yaml",
+        "raw": "apiVersion: v1\nkind: ConfigMap\nmetadata:\n  name: om-project\ndata:\n  baseUrl: \"${OPS_MANAGER_API_URL}\"\n  orgId: \"${OPS_MANAGER_ORG_ID}\"\n  projectName: \"${OPS_MANAGER_PROJECT_NAME}\"\n"
+      },
+      {
+        "file": "07_0302_configure_tls_prerequisites.yaml",
+        "raw": "apiVersion: cert-manager.io/v1\nkind: ClusterIssuer\nmetadata:\n  name: ${MDB_TLS_SELF_SIGNED_ISSUER}\nspec:\n  selfSigned: {}\n---\napiVersion: cert-manager.io/v1\nkind: Certificate\nmetadata:\n  name: ${MDB_TLS_CA_CERT_NAME}\nspec:\n  isCA: true\n  commonName: mongodb-ca\n  secretName: ${MDB_TLS_CA_SECRET_NAME}\n  duration: 87600h\n  renewBefore: 8760h\n  privateKey:\n    algorithm: ECDSA\n    size: 256\n  issuerRef:\n    name: ${MDB_TLS_SELF_SIGNED_ISSUER}\n    kind: ClusterIssuer\n---\napiVersion: cert-manager.io/v1\nkind: ClusterIssuer\nmetadata:\n  name: ${MDB_TLS_CA_ISSUER}\nspec:\n  ca:\n    secretName: ${MDB_TLS_CA_SECRET_NAME}\n"
+      },
+      {
+        "file": "07_0304_internal_generate_tls_certificates.yaml",
+        "raw": "apiVersion: cert-manager.io/v1\nkind: Certificate\nmetadata:\n  name: ${MDB_TLS_CERT_SECRET_PREFIX}-${MDB_EXTERNAL_CLUSTER_NAME}-0-cert\nspec:\n  secretName: ${MDB_TLS_CERT_SECRET_PREFIX}-${MDB_EXTERNAL_CLUSTER_NAME}-0-cert\n  duration: 8760h\n  renewBefore: 720h\n  privateKey:\n    algorithm: RSA\n    size: 2048\n  usages:\n    - server auth\n    - client auth\n  dnsNames:\n    - \"*.${MDB_EXTERNAL_CLUSTER_NAME}-sh.${MDB_NS}.svc.cluster.local\"\n    - \"*.${MDB_EXTERNAL_DOMAIN}\"\n  issuerRef:\n    name: ${MDB_TLS_CA_ISSUER}\n    kind: ClusterIssuer\n---\napiVersion: cert-manager.io/v1\nkind: Certificate\nmetadata:\n  name: ${MDB_TLS_CERT_SECRET_PREFIX}-${MDB_EXTERNAL_CLUSTER_NAME}-1-cert\nspec:\n  secretName: ${MDB_TLS_CERT_SECRET_PREFIX}-${MDB_EXTERNAL_CLUSTER_NAME}-1-cert\n  duration: 8760h\n  renewBefore: 720h\n  privateKey:\n    algorithm: RSA\n    size: 2048\n  usages:\n    - server auth\n    - client auth\n  dnsNames:\n    - \"*.${MDB_EXTERNAL_CLUSTER_NAME}-sh.${MDB_NS}.svc.cluster.local\"\n    - \"*.${MDB_EXTERNAL_DOMAIN}\"\n  issuerRef:\n    name: ${MDB_TLS_CA_ISSUER}\n    kind: ClusterIssuer\n---\napiVersion: cert-manager.io/v1\nkind: Certificate\nmetadata:\n  name: ${MDB_TLS_CERT_SECRET_PREFIX}-${MDB_EXTERNAL_CLUSTER_NAME}-config-cert\nspec:\n  secretName: ${MDB_TLS_CERT_SECRET_PREFIX}-${MDB_EXTERNAL_CLUSTER_NAME}-config-cert\n  duration: 8760h\n  renewBefore: 720h\n  privateKey:\n    algorithm: RSA\n    size: 2048\n  usages:\n    - server auth\n    - client auth\n  dnsNames:\n    - \"*.${MDB_EXTERNAL_CLUSTER_NAME}-cs.${MDB_NS}.svc.cluster.local\"\n    - \"*.${MDB_EXTERNAL_DOMAIN}\"\n  issuerRef:\n    name: ${MDB_TLS_CA_ISSUER}\n    kind: ClusterIssuer\n---\napiVersion: cert-manager.io/v1\nkind: Certificate\nmetadata:\n  name: ${MDB_TLS_CERT_SECRET_PREFIX}-${MDB_EXTERNAL_CLUSTER_NAME}-mongos-cert\nspec:\n  secretName: ${MDB_TLS_CERT_SECRET_PREFIX}-${MDB_EXTERNAL_CLUSTER_NAME}-mongos-cert\n  duration: 8760h\n  renewBefore: 720h\n  privateKey:\n    algorithm: RSA\n    size: 2048\n  usages:\n    - server auth\n    - client auth\n  dnsNames:\n    - \"*.${MDB_EXTERNAL_DOMAIN}\"\n    - \"*.${MDB_EXTERNAL_CLUSTER_NAME}-svc.${MDB_NS}.svc.cluster.local\"\n  issuerRef:\n    name: ${MDB_TLS_CA_ISSUER}\n    kind: ClusterIssuer\n"
+      },
+      {
+        "file": "07_0310_internal_create_external_mongodb_sharded_cluster.yaml",
+        "raw": "apiVersion: mongodb.com/v1\nkind: MongoDB\nmetadata:\n  name: ${MDB_EXTERNAL_CLUSTER_NAME}\nspec:\n  type: ShardedCluster\n  shardCount: 2\n  mongodsPerShardCount: 1\n  mongosCount: 1\n  configServerCount: 2\n  version: ${MDB_VERSION}\n  opsManager:\n    configMapRef:\n      name: om-project\n  credentials: om-credentials\n  externalAccess:\n    externalDomain: ${MDB_EXTERNAL_DOMAIN}\n  security:\n    certsSecretPrefix: ${MDB_TLS_CERT_SECRET_PREFIX}\n    tls:\n      enabled: true\n      ca: ${MDB_TLS_CA_CONFIGMAP}\n    authentication:\n      enabled: true\n      ignoreUnknownUsers: true\n      modes:\n        - SCRAM\n  agent:\n    logLevel: DEBUG\n  persistent: true\n  shardOverrides:\n    - shardNames:\n        - ${MDB_EXTERNAL_SHARD_0_NAME}\n      additionalMongodConfig:\n        setParameter:\n          mongotHost: ${MDB_PROXY_HOST_SHARD_0}\n          searchIndexManagementHostAndPort: ${MDB_PROXY_HOST_SHARD_0}\n          skipAuthenticationToSearchIndexManagementServer: false\n          skipAuthenticationToMongot: false\n          searchTLSMode: requireTLS\n          useGrpcForSearch: true\n    - shardNames:\n        - ${MDB_EXTERNAL_SHARD_1_NAME}\n      additionalMongodConfig:\n        setParameter:\n          mongotHost: ${MDB_PROXY_HOST_SHARD_1}\n          searchIndexManagementHostAndPort: ${MDB_PROXY_HOST_SHARD_1}\n          skipAuthenticationToSearchIndexManagementServer: false\n          skipAuthenticationToMongot: false\n          searchTLSMode: requireTLS\n          useGrpcForSearch: true\n  mongos:\n    additionalMongodConfig:\n      setParameter:\n        mongotHost: ${MDB_PROXY_HOST_SHARD_0}\n        searchIndexManagementHostAndPort: ${MDB_PROXY_HOST_SHARD_0}\n        skipAuthenticationToSearchIndexManagementServer: false\n        skipAuthenticationToMongot: false\n        searchTLSMode: requireTLS\n        useGrpcForSearch: true\n  podSpec:\n    podTemplate:\n      spec:\n        containers:\n          - name: mongodb-enterprise-database\n            resources:\n              limits:\n                cpu: \"1\"\n                memory: 1Gi\n              requests:\n                cpu: \"0.5\"\n                memory: 512Mi\n"
+      },
+      {
+        "file": "07_0311_internal_update_coredns_configmap.yaml",
+        "raw": "apiVersion: v1\nkind: ConfigMap\nmetadata:\n  name: coredns\ndata:\n  Corefile: |\n    .:53 {\n        errors\n        health {\n           lameduck 5s\n        }\n        ready\n        kubernetes cluster.local in-addr.arpa ip6.arpa {\n           pods insecure\n           fallthrough in-addr.arpa ip6.arpa\n           ttl 30\n        }\n        prometheus :9153\n        forward . /etc/resolv.conf {\n           max_concurrent 1000\n        }\n        cache 30\n        loop\n        reload\n        loadbalance\n        hosts {\n${HOSTS_ENTRIES}\n           fallthrough\n        }\n    }\n"
+      },
+      {
+        "file": "07_0316_internal_create_external_mongodb_users.yaml",
+        "raw": "apiVersion: v1\nkind: Secret\nmetadata:\n  name: mdb-admin-user-password\ntype: Opaque\nstringData:\n  password: ${MDB_ADMIN_USER_PASSWORD}\n---\napiVersion: v1\nkind: Secret\nmetadata:\n  name: mdb-user-password\ntype: Opaque\nstringData:\n  password: ${MDB_USER_PASSWORD}\n---\napiVersion: v1\nkind: Secret\nmetadata:\n  name: ${MDB_SEARCH_RESOURCE_NAME}-search-sync-source-password\ntype: Opaque\nstringData:\n  password: ${MDB_SEARCH_SYNC_USER_PASSWORD}\n---\napiVersion: mongodb.com/v1\nkind: MongoDBUser\nmetadata:\n  name: mdb-admin-user\nspec:\n  username: mdb-admin\n  db: admin\n  mongodbResourceRef:\n    name: ${MDB_EXTERNAL_CLUSTER_NAME}\n  passwordSecretKeyRef:\n    name: mdb-admin-user-password\n    key: password\n  roles:\n  - name: root\n    db: admin\n---\napiVersion: mongodb.com/v1\nkind: MongoDBUser\nmetadata:\n  name: mdb-user\nspec:\n  username: mdb-user\n  db: admin\n  mongodbResourceRef:\n    name: ${MDB_EXTERNAL_CLUSTER_NAME}\n  passwordSecretKeyRef:\n    name: mdb-user-password\n    key: password\n  roles:\n  - name: readWrite\n    db: sample_mflix\n---\napiVersion: mongodb.com/v1\nkind: MongoDBUser\nmetadata:\n  name: ${MDB_EXTERNAL_CLUSTER_NAME}-search-sync-source\nspec:\n  username: search-sync-source\n  db: admin\n  mongodbResourceRef:\n    name: ${MDB_EXTERNAL_CLUSTER_NAME}\n  passwordSecretKeyRef:\n    name: ${MDB_SEARCH_RESOURCE_NAME}-search-sync-source-password\n    key: password\n  roles:\n  - name: searchCoordinator\n    db: admin\n"
+      },
+      {
+        "file": "07_0316a_create_mongot_tls_certificates.yaml",
+        "raw": "apiVersion: cert-manager.io/v1\nkind: Certificate\nmetadata:\n  name: ${MDB_TLS_CERT_SECRET_PREFIX}-${MDB_SEARCH_RESOURCE_NAME}-search-0-${MDB_EXTERNAL_SHARD_0_NAME}-cert\nspec:\n  secretName: ${MDB_TLS_CERT_SECRET_PREFIX}-${MDB_SEARCH_RESOURCE_NAME}-search-0-${MDB_EXTERNAL_SHARD_0_NAME}-cert\n  duration: 8760h\n  renewBefore: 720h\n  privateKey:\n    algorithm: RSA\n    size: 2048\n  usages:\n    - server auth\n    - client auth\n  dnsNames:\n    - ${MDB_SEARCH_RESOURCE_NAME}-search-0-${MDB_EXTERNAL_SHARD_0_NAME}-0.${MDB_SEARCH_RESOURCE_NAME}-search-0-${MDB_EXTERNAL_SHARD_0_NAME}-svc.${MDB_NS}.svc.cluster.local\n    - ${MDB_SEARCH_RESOURCE_NAME}-search-0-${MDB_EXTERNAL_SHARD_0_NAME}-1.${MDB_SEARCH_RESOURCE_NAME}-search-0-${MDB_EXTERNAL_SHARD_0_NAME}-svc.${MDB_NS}.svc.cluster.local\n    - \"*.${MDB_SEARCH_RESOURCE_NAME}-search-0-${MDB_EXTERNAL_SHARD_0_NAME}-svc.${MDB_NS}.svc.cluster.local\"\n  issuerRef:\n    name: ${MDB_TLS_CA_ISSUER}\n    kind: ClusterIssuer\n---\napiVersion: cert-manager.io/v1\nkind: Certificate\nmetadata:\n  name: ${MDB_TLS_CERT_SECRET_PREFIX}-${MDB_SEARCH_RESOURCE_NAME}-search-0-${MDB_EXTERNAL_SHARD_1_NAME}-cert\nspec:\n  secretName: ${MDB_TLS_CERT_SECRET_PREFIX}-${MDB_SEARCH_RESOURCE_NAME}-search-0-${MDB_EXTERNAL_SHARD_1_NAME}-cert\n  duration: 8760h\n  renewBefore: 720h\n  privateKey:\n    algorithm: RSA\n    size: 2048\n  usages:\n    - server auth\n    - client auth\n  dnsNames:\n    - ${MDB_SEARCH_RESOURCE_NAME}-search-0-${MDB_EXTERNAL_SHARD_1_NAME}-0.${MDB_SEARCH_RESOURCE_NAME}-search-0-${MDB_EXTERNAL_SHARD_1_NAME}-svc.${MDB_NS}.svc.cluster.local\n    - ${MDB_SEARCH_RESOURCE_NAME}-search-0-${MDB_EXTERNAL_SHARD_1_NAME}-1.${MDB_SEARCH_RESOURCE_NAME}-search-0-${MDB_EXTERNAL_SHARD_1_NAME}-svc.${MDB_NS}.svc.cluster.local\n    - \"*.${MDB_SEARCH_RESOURCE_NAME}-search-0-${MDB_EXTERNAL_SHARD_1_NAME}-svc.${MDB_NS}.svc.cluster.local\"\n  issuerRef:\n    name: ${MDB_TLS_CA_ISSUER}\n    kind: ClusterIssuer\n"
+      },
+      {
+        "file": "07_0316b_create_lb_tls_certificates.yaml",
+        "raw": "apiVersion: cert-manager.io/v1\nkind: Certificate\nmetadata:\n  name: ${MDB_TLS_CERT_SECRET_PREFIX}-${MDB_SEARCH_RESOURCE_NAME}-search-lb-0-cert\nspec:\n  secretName: ${MDB_TLS_CERT_SECRET_PREFIX}-${MDB_SEARCH_RESOURCE_NAME}-search-lb-0-cert\n  duration: 8760h\n  renewBefore: 720h\n  privateKey:\n    algorithm: RSA\n    size: 2048\n  usages:\n    - server auth\n  dnsNames:\n    - \"*.${MDB_NS}.svc.cluster.local\"\n  issuerRef:\n    name: ${MDB_TLS_CA_ISSUER}\n    kind: ClusterIssuer\n---\napiVersion: cert-manager.io/v1\nkind: Certificate\nmetadata:\n  name: ${MDB_TLS_CERT_SECRET_PREFIX}-${MDB_SEARCH_RESOURCE_NAME}-search-lb-0-client-cert\nspec:\n  secretName: ${MDB_TLS_CERT_SECRET_PREFIX}-${MDB_SEARCH_RESOURCE_NAME}-search-lb-0-client-cert\n  duration: 8760h\n  renewBefore: 720h\n  privateKey:\n    algorithm: RSA\n    size: 2048\n  usages:\n    - client auth\n  dnsNames:\n    - \"*.${MDB_NS}.svc.cluster.local\"\n  issuerRef:\n    name: ${MDB_TLS_CA_ISSUER}\n    kind: ClusterIssuer\n"
+      },
+      {
+        "file": "07_0320_create_mongodb_search_resource.yaml",
+        "raw": "apiVersion: mongodb.com/v1\nkind: MongoDBSearch\nmetadata:\n  name: ${MDB_SEARCH_RESOURCE_NAME}\nspec:\n  logLevel: DEBUG\n  replicas: ${MDB_MONGOT_REPLICAS}\n  source:\n    username: search-sync-source\n    passwordSecretRef:\n      name: ${MDB_SEARCH_RESOURCE_NAME}-search-sync-source-password\n      key: password\n    external:\n      shardedCluster:\n        router:\n          hosts:\n            - ${MDB_EXTERNAL_MONGOS_HOST}\n        shards:\n          - shardName: ${MDB_EXTERNAL_SHARD_0_NAME}\n            hosts:\n              - ${MDB_EXTERNAL_SHARD_0_HOST}\n          - shardName: ${MDB_EXTERNAL_SHARD_1_NAME}\n            hosts:\n              - ${MDB_EXTERNAL_SHARD_1_HOST}\n      tls:\n        ca:\n          name: ${MDB_TLS_CA_SECRET_NAME}\n  security:\n    tls:\n      certsSecretPrefix: ${MDB_TLS_CERT_SECRET_PREFIX}\n  loadBalancer:\n    managed:\n      externalHostname: ${MDB_SEARCH_RESOURCE_NAME}-search-0-{shardName}-proxy-svc.${MDB_NS}.svc.cluster.local\n  resourceRequirements:\n    limits:\n      cpu: \"2\"\n      memory: 3Gi\n    requests:\n      cpu: \"1\"\n      memory: 2Gi\n"
+      }
+    ]
+  },
+  "08-search-sharded-query-usage": {
+    "id": "08-search-sharded-query-usage",
+    "label": "08 — Sharded Query Usage",
+    "docs_url": "https://www.mongodb.com/docs/kubernetes/current/",
+    "sections": [
+      {
+        "label": "Cluster",
+        "fields": [
+          {
+            "id": "MDB_NS",
+            "label": "Namespace",
+            "default": "mongodb"
+          },
+          {
+            "id": "MDB_TLS_CA_CONFIGMAP",
+            "label": "CA ConfigMap",
+            "default": "mongodb-ca"
+          },
+          {
+            "id": "TOOLS_IMAGE",
+            "label": "Tools Image",
+            "default": "",
+            "placeholder": "e.g. quay.io/mongodb/mongodb-enterprise-database:8.0.6-ent"
+          }
+        ]
+      }
+    ],
+    "templates": [
+      {
+        "file": "08_0410_run_mongodb_tools_pod.yaml",
+        "raw": "apiVersion: v1\nkind: Pod\nmetadata:\n  name: mongodb-tools\n  namespace: ${MDB_NS}\nspec:\n  restartPolicy: Never\n  containers:\n    - name: mongodb-tools\n      image: ${TOOLS_IMAGE}\n      command: [\"sleep\", \"infinity\"]\n      volumeMounts:\n        - name: tls\n          mountPath: /tls\n          readOnly: true\n  volumes:\n    - name: tls\n      configMap:\n        name: ${MDB_TLS_CA_CONFIGMAP}\n"
+      }
+    ]
+  },
+  "09-search-sharded-mongod-managed-lb": {
+    "id": "09-search-sharded-mongod-managed-lb",
+    "label": "09 — Sharded Mongod + Managed LB",
+    "docs_url": "https://www.mongodb.com/docs/kubernetes/current/",
+    "sections": [
+      {
+        "label": "Cluster",
+        "fields": [
+          {
+            "id": "MDB_NS",
+            "label": "Namespace",
+            "default": "mongodb"
+          },
+          {
+            "id": "MDB_RESOURCE_NAME",
+            "label": "Resource Name",
+            "default": "mdb-sh"
+          },
+          {
+            "id": "MDB_VERSION",
+            "label": "MongoDB Version",
+            "default": "8.0.6-ent"
+          }
+        ]
+      },
+      {
+        "label": "Topology",
+        "fields": [
+          {
+            "id": "MDB_SHARD_COUNT",
+            "label": "Shard Count",
+            "default": "2",
+            "type": "number"
+          },
+          {
+            "id": "MDB_MONGODS_PER_SHARD",
+            "label": "Mongods per Shard",
+            "default": "1",
+            "type": "number"
+          },
+          {
+            "id": "MDB_MONGOS_COUNT",
+            "label": "Mongos Count",
+            "default": "1",
+            "type": "number"
+          },
+          {
+            "id": "MDB_CONFIG_SERVER_COUNT",
+            "label": "Config Server Count",
+            "default": "2",
+            "type": "number"
+          },
+          {
+            "id": "MDB_MONGOT_REPLICAS",
+            "label": "mongot Replicas",
+            "default": "2",
+            "type": "number"
+          }
+        ]
+      },
+      {
+        "label": "Credentials",
+        "fields": [
+          {
+            "id": "MDB_ADMIN_USER_PASSWORD",
+            "label": "Admin Password",
+            "default": "admin-user-password-CHANGE-ME"
+          },
+          {
+            "id": "MDB_USER_PASSWORD",
+            "label": "User Password",
+            "default": "mdb-user-password-CHANGE-ME"
+          },
+          {
+            "id": "MDB_SEARCH_SYNC_USER_PASSWORD",
+            "label": "Search Sync Password",
+            "default": "search-sync-user-password-CHANGE-ME"
+          }
+        ]
+      },
+      {
+        "label": "Ops Manager",
+        "fields": [
+          {
+            "id": "OPS_MANAGER_API_URL",
+            "label": "API URL",
+            "default": "",
+            "placeholder": "https://ops-manager.example.com"
+          },
+          {
+            "id": "OPS_MANAGER_ORG_ID",
+            "label": "Org ID",
+            "default": "",
+            "placeholder": "your Ops Manager org ID"
+          },
+          {
+            "id": "OPS_MANAGER_PROJECT_NAME",
+            "label": "Project Name",
+            "default": "",
+            "placeholder": "your project name"
+          }
+        ]
+      },
+      {
+        "label": "TLS",
+        "fields": [
+          {
+            "id": "MDB_TLS_SELF_SIGNED_ISSUER",
+            "label": "Self-Signed Issuer",
+            "default": "selfsigned-bootstrap-issuer"
+          },
+          {
+            "id": "MDB_TLS_CA_CERT_NAME",
+            "label": "CA Cert Name",
+            "default": "my-selfsigned-ca"
+          },
+          {
+            "id": "MDB_TLS_CA_SECRET_NAME",
+            "label": "CA Secret Name",
+            "default": "root-secret"
+          },
+          {
+            "id": "MDB_TLS_CA_ISSUER",
+            "label": "CA Issuer",
+            "default": "my-ca-issuer"
+          },
+          {
+            "id": "MDB_TLS_CERT_SECRET_PREFIX",
+            "label": "Cert Secret Prefix",
+            "default": "certs"
+          }
+        ]
+      },
+      {
+        "label": "Derived Variables",
+        "derived": true,
+        "fields": [
+          {
+            "id": "MDB_SHARD_0_NAME",
+            "label": "Shard 0 Name",
+            "formula": "{MDB_RESOURCE_NAME}-0"
+          },
+          {
+            "id": "MDB_SHARD_1_NAME",
+            "label": "Shard 1 Name",
+            "formula": "{MDB_RESOURCE_NAME}-1"
+          },
+          {
+            "id": "MDB_TLS_CA_CONFIGMAP",
+            "label": "CA ConfigMap",
+            "formula": "{MDB_RESOURCE_NAME}-ca"
+          }
+        ]
+      }
+    ],
+    "templates": [
+      {
+        "file": "09_0300_create_ops_manager_resources.yaml",
+        "raw": "apiVersion: v1\nkind: ConfigMap\nmetadata:\n  name: om-project\ndata:\n  baseUrl: \"${OPS_MANAGER_API_URL}\"\n  orgId: \"${OPS_MANAGER_ORG_ID}\"\n  projectName: \"${OPS_MANAGER_PROJECT_NAME}\"\n"
+      },
+      {
+        "file": "09_0302_configure_tls_prerequisites.yaml",
+        "raw": "apiVersion: cert-manager.io/v1\nkind: ClusterIssuer\nmetadata:\n  name: ${MDB_TLS_SELF_SIGNED_ISSUER}\nspec:\n  selfSigned: {}\n---\napiVersion: cert-manager.io/v1\nkind: Certificate\nmetadata:\n  name: ${MDB_TLS_CA_CERT_NAME}\nspec:\n  isCA: true\n  commonName: mongodb-ca\n  secretName: ${MDB_TLS_CA_SECRET_NAME}\n  duration: 87600h\n  renewBefore: 8760h\n  privateKey:\n    algorithm: ECDSA\n    size: 256\n  issuerRef:\n    name: ${MDB_TLS_SELF_SIGNED_ISSUER}\n    kind: ClusterIssuer\n---\napiVersion: cert-manager.io/v1\nkind: ClusterIssuer\nmetadata:\n  name: ${MDB_TLS_CA_ISSUER}\nspec:\n  ca:\n    secretName: ${MDB_TLS_CA_SECRET_NAME}\n"
+      },
+      {
+        "file": "09_0304_generate_tls_certificates.yaml",
+        "raw": "apiVersion: cert-manager.io/v1\nkind: Certificate\nmetadata:\n  name: ${MDB_TLS_CERT_SECRET_PREFIX}-${MDB_RESOURCE_NAME}-0-cert\nspec:\n  secretName: ${MDB_TLS_CERT_SECRET_PREFIX}-${MDB_RESOURCE_NAME}-0-cert\n  duration: 8760h\n  renewBefore: 720h\n  privateKey:\n    algorithm: RSA\n    size: 2048\n  usages:\n    - server auth\n    - client auth\n  dnsNames:\n    - \"*.${MDB_RESOURCE_NAME}-sh.${MDB_NS}.svc.cluster.local\"\n  issuerRef:\n    name: ${MDB_TLS_CA_ISSUER}\n    kind: ClusterIssuer\n---\napiVersion: cert-manager.io/v1\nkind: Certificate\nmetadata:\n  name: ${MDB_TLS_CERT_SECRET_PREFIX}-${MDB_RESOURCE_NAME}-1-cert\nspec:\n  secretName: ${MDB_TLS_CERT_SECRET_PREFIX}-${MDB_RESOURCE_NAME}-1-cert\n  duration: 8760h\n  renewBefore: 720h\n  privateKey:\n    algorithm: RSA\n    size: 2048\n  usages:\n    - server auth\n    - client auth\n  dnsNames:\n    - \"*.${MDB_RESOURCE_NAME}-sh.${MDB_NS}.svc.cluster.local\"\n  issuerRef:\n    name: ${MDB_TLS_CA_ISSUER}\n    kind: ClusterIssuer\n---\napiVersion: cert-manager.io/v1\nkind: Certificate\nmetadata:\n  name: ${MDB_TLS_CERT_SECRET_PREFIX}-${MDB_RESOURCE_NAME}-config-cert\nspec:\n  secretName: ${MDB_TLS_CERT_SECRET_PREFIX}-${MDB_RESOURCE_NAME}-config-cert\n  duration: 8760h\n  renewBefore: 720h\n  privateKey:\n    algorithm: RSA\n    size: 2048\n  usages:\n    - server auth\n    - client auth\n  dnsNames:\n    - \"*.${MDB_RESOURCE_NAME}-cs.${MDB_NS}.svc.cluster.local\"\n  issuerRef:\n    name: ${MDB_TLS_CA_ISSUER}\n    kind: ClusterIssuer\n---\napiVersion: cert-manager.io/v1\nkind: Certificate\nmetadata:\n  name: ${MDB_TLS_CERT_SECRET_PREFIX}-${MDB_RESOURCE_NAME}-mongos-cert\nspec:\n  secretName: ${MDB_TLS_CERT_SECRET_PREFIX}-${MDB_RESOURCE_NAME}-mongos-cert\n  duration: 8760h\n  renewBefore: 720h\n  privateKey:\n    algorithm: RSA\n    size: 2048\n  usages:\n    - server auth\n    - client auth\n  dnsNames:\n    - \"*.${MDB_RESOURCE_NAME}-svc.${MDB_NS}.svc.cluster.local\"\n    - \"${MDB_RESOURCE_NAME}-svc.${MDB_NS}.svc.cluster.local\"\n  issuerRef:\n    name: ${MDB_TLS_CA_ISSUER}\n    kind: ClusterIssuer\n"
+      },
+      {
+        "file": "09_0310_create_mongodb_sharded_cluster.yaml",
+        "raw": "apiVersion: mongodb.com/v1\nkind: MongoDB\nmetadata:\n  name: ${MDB_RESOURCE_NAME}\nspec:\n  type: ShardedCluster\n  shardCount: ${MDB_SHARD_COUNT}\n  mongodsPerShardCount: ${MDB_MONGODS_PER_SHARD}\n  mongosCount: ${MDB_MONGOS_COUNT}\n  configServerCount: ${MDB_CONFIG_SERVER_COUNT}\n  version: ${MDB_VERSION}\n  opsManager:\n    configMapRef:\n      name: om-project\n  credentials: om-credentials\n  security:\n    certsSecretPrefix: ${MDB_TLS_CERT_SECRET_PREFIX}\n    tls:\n      enabled: true\n      ca: ${MDB_TLS_CA_CONFIGMAP}\n    authentication:\n      enabled: true\n      ignoreUnknownUsers: true\n      modes:\n        - SCRAM\n  agent:\n    logLevel: DEBUG\n  persistent: true\n  podSpec:\n    podTemplate:\n      spec:\n        containers:\n          - name: mongodb-enterprise-database\n            resources:\n              limits:\n                cpu: \"1\"\n                memory: 1Gi\n              requests:\n                cpu: \"0.5\"\n                memory: 512Mi\n"
+      },
+      {
+        "file": "09_0316_create_mongodb_users.yaml",
+        "raw": "apiVersion: v1\nkind: Secret\nmetadata:\n  name: mdb-admin-user-password\ntype: Opaque\nstringData:\n  password: ${MDB_ADMIN_USER_PASSWORD}\n---\napiVersion: v1\nkind: Secret\nmetadata:\n  name: mdb-user-password\ntype: Opaque\nstringData:\n  password: ${MDB_USER_PASSWORD}\n---\napiVersion: v1\nkind: Secret\nmetadata:\n  name: ${MDB_RESOURCE_NAME}-search-sync-source-password\ntype: Opaque\nstringData:\n  password: ${MDB_SEARCH_SYNC_USER_PASSWORD}\n---\napiVersion: mongodb.com/v1\nkind: MongoDBUser\nmetadata:\n  name: mdb-admin-user\nspec:\n  username: mdb-admin\n  db: admin\n  mongodbResourceRef:\n    name: ${MDB_RESOURCE_NAME}\n  passwordSecretKeyRef:\n    name: mdb-admin-user-password\n    key: password\n  roles:\n  - name: root\n    db: admin\n---\napiVersion: mongodb.com/v1\nkind: MongoDBUser\nmetadata:\n  name: mdb-user\nspec:\n  username: mdb-user\n  db: admin\n  mongodbResourceRef:\n    name: ${MDB_RESOURCE_NAME}\n  passwordSecretKeyRef:\n    name: mdb-user-password\n    key: password\n  roles:\n  - name: readWrite\n    db: sample_mflix\n---\napiVersion: mongodb.com/v1\nkind: MongoDBUser\nmetadata:\n  name: ${MDB_RESOURCE_NAME}-search-sync-source\nspec:\n  username: search-sync-source\n  db: admin\n  mongodbResourceRef:\n    name: ${MDB_RESOURCE_NAME}\n  passwordSecretKeyRef:\n    name: ${MDB_RESOURCE_NAME}-search-sync-source-password\n    key: password\n  roles:\n  - name: searchCoordinator\n    db: admin\n"
+      },
+      {
+        "file": "09_0316a_create_mongot_tls_certificates.yaml",
+        "raw": "apiVersion: cert-manager.io/v1\nkind: Certificate\nmetadata:\n  name: ${MDB_TLS_CERT_SECRET_PREFIX}-${MDB_RESOURCE_NAME}-search-0-${MDB_SHARD_0_NAME}-cert\nspec:\n  secretName: ${MDB_TLS_CERT_SECRET_PREFIX}-${MDB_RESOURCE_NAME}-search-0-${MDB_SHARD_0_NAME}-cert\n  duration: 8760h\n  renewBefore: 720h\n  privateKey:\n    algorithm: RSA\n    size: 2048\n  usages:\n    - server auth\n    - client auth\n  dnsNames:\n    - \"*.${MDB_RESOURCE_NAME}-search-0-${MDB_SHARD_0_NAME}-svc.${MDB_NS}.svc.cluster.local\"\n  issuerRef:\n    name: ${MDB_TLS_CA_ISSUER}\n    kind: ClusterIssuer\n---\napiVersion: cert-manager.io/v1\nkind: Certificate\nmetadata:\n  name: ${MDB_TLS_CERT_SECRET_PREFIX}-${MDB_RESOURCE_NAME}-search-0-${MDB_SHARD_1_NAME}-cert\nspec:\n  secretName: ${MDB_TLS_CERT_SECRET_PREFIX}-${MDB_RESOURCE_NAME}-search-0-${MDB_SHARD_1_NAME}-cert\n  duration: 8760h\n  renewBefore: 720h\n  privateKey:\n    algorithm: RSA\n    size: 2048\n  usages:\n    - server auth\n    - client auth\n  dnsNames:\n    - \"*.${MDB_RESOURCE_NAME}-search-0-${MDB_SHARD_1_NAME}-svc.${MDB_NS}.svc.cluster.local\"\n  issuerRef:\n    name: ${MDB_TLS_CA_ISSUER}\n    kind: ClusterIssuer\n"
+      },
+      {
+        "file": "09_0316b_create_lb_tls_certificates.yaml",
+        "raw": "apiVersion: cert-manager.io/v1\nkind: Certificate\nmetadata:\n  name: ${MDB_TLS_CERT_SECRET_PREFIX}-${MDB_RESOURCE_NAME}-search-lb-0-cert\nspec:\n  secretName: ${MDB_TLS_CERT_SECRET_PREFIX}-${MDB_RESOURCE_NAME}-search-lb-0-cert\n  duration: 8760h\n  renewBefore: 720h\n  privateKey:\n    algorithm: RSA\n    size: 2048\n  usages:\n    - server auth\n  dnsNames:\n    - \"*.${MDB_NS}.svc.cluster.local\"\n  issuerRef:\n    name: ${MDB_TLS_CA_ISSUER}\n    kind: ClusterIssuer\n---\napiVersion: cert-manager.io/v1\nkind: Certificate\nmetadata:\n  name: ${MDB_TLS_CERT_SECRET_PREFIX}-${MDB_RESOURCE_NAME}-search-lb-0-client-cert\nspec:\n  secretName: ${MDB_TLS_CERT_SECRET_PREFIX}-${MDB_RESOURCE_NAME}-search-lb-0-client-cert\n  duration: 8760h\n  renewBefore: 720h\n  privateKey:\n    algorithm: RSA\n    size: 2048\n  usages:\n    - client auth\n  dnsNames:\n    - \"*.${MDB_NS}.svc.cluster.local\"\n  issuerRef:\n    name: ${MDB_TLS_CA_ISSUER}\n    kind: ClusterIssuer\n"
+      },
+      {
+        "file": "09_0320_create_mongodb_search_resource.yaml",
+        "raw": "apiVersion: mongodb.com/v1\nkind: MongoDBSearch\nmetadata:\n  name: ${MDB_RESOURCE_NAME}\nspec:\n  logLevel: DEBUG\n  replicas: ${MDB_MONGOT_REPLICAS}\n  source:\n    mongodbResourceRef:\n      name: ${MDB_RESOURCE_NAME}\n  security:\n    tls:\n      certsSecretPrefix: ${MDB_TLS_CERT_SECRET_PREFIX}\n  loadBalancer:\n    managed: {}\n  resourceRequirements:\n    limits:\n      cpu: \"2\"\n      memory: 3Gi\n    requests:\n      cpu: \"1\"\n      memory: 2Gi\n"
+      }
+    ]
+  },
+  "10-search-external-rs-mongod-managed-lb": {
+    "id": "10-search-external-rs-mongod-managed-lb",
+    "label": "10 — External RS Mongod + Managed LB",
+    "docs_url": "https://www.mongodb.com/docs/kubernetes/current/",
+    "sections": [
+      {
+        "label": "Cluster",
+        "fields": [
+          {
+            "id": "MDB_NS",
+            "label": "Namespace",
+            "default": "mongodb"
+          },
+          {
+            "id": "MDB_SEARCH_RESOURCE_NAME",
+            "label": "Search Resource Name",
+            "default": "ext-rs"
+          },
+          {
+            "id": "MDB_EXTERNAL_CLUSTER_NAME",
+            "label": "External Cluster Name",
+            "default": "ext-mdb-rs"
+          },
+          {
+            "id": "MDB_VERSION",
+            "label": "MongoDB Version",
+            "default": "8.0.6-ent"
+          },
+          {
+            "id": "MDB_RS_MEMBERS",
+            "label": "RS Members",
+            "default": "3",
+            "type": "number"
+          },
+          {
+            "id": "MDB_MONGOT_REPLICAS",
+            "label": "mongot Replicas",
+            "default": "2",
+            "type": "number"
+          }
+        ]
+      },
+      {
+        "label": "Credentials",
+        "fields": [
+          {
+            "id": "MDB_ADMIN_USER_PASSWORD",
+            "label": "Admin Password",
+            "default": "admin-user-password-CHANGE-ME"
+          },
+          {
+            "id": "MDB_USER_PASSWORD",
+            "label": "User Password",
+            "default": "mdb-user-password-CHANGE-ME"
+          },
+          {
+            "id": "MDB_SEARCH_SYNC_USER_PASSWORD",
+            "label": "Search Sync Password",
+            "default": "search-sync-user-password-CHANGE-ME"
+          }
+        ]
+      },
+      {
+        "label": "Ops Manager",
+        "fields": [
+          {
+            "id": "OPS_MANAGER_API_URL",
+            "label": "API URL",
+            "default": "",
+            "placeholder": "https://ops-manager.example.com"
+          },
+          {
+            "id": "OPS_MANAGER_ORG_ID",
+            "label": "Org ID",
+            "default": "",
+            "placeholder": "your Ops Manager org ID"
+          },
+          {
+            "id": "OPS_MANAGER_PROJECT_NAME",
+            "label": "Project Name",
+            "default": "",
+            "placeholder": "your project name"
+          }
+        ]
+      },
+      {
+        "label": "TLS",
+        "fields": [
+          {
+            "id": "MDB_TLS_SELF_SIGNED_ISSUER",
+            "label": "Self-Signed Issuer",
+            "default": "selfsigned-bootstrap-issuer"
+          },
+          {
+            "id": "MDB_TLS_CA_CERT_NAME",
+            "label": "CA Cert Name",
+            "default": "my-selfsigned-ca"
+          },
+          {
+            "id": "MDB_TLS_CA_SECRET_NAME",
+            "label": "CA Secret Name",
+            "default": "root-secret"
+          },
+          {
+            "id": "MDB_TLS_CA_ISSUER",
+            "label": "CA Issuer",
+            "default": "my-ca-issuer"
+          },
+          {
+            "id": "MDB_TLS_CERT_SECRET_PREFIX",
+            "label": "Cert Secret Prefix",
+            "default": "certs"
+          }
+        ]
+      },
+      {
+        "label": "Derived Variables",
+        "derived": true,
+        "fields": [
+          {
+            "id": "MDB_TLS_CA_CONFIGMAP",
+            "label": "CA ConfigMap",
+            "formula": "{MDB_EXTERNAL_CLUSTER_NAME}-ca"
+          },
+          {
+            "id": "MDB_PROXY_HOST",
+            "label": "Proxy Host",
+            "formula": "{MDB_SEARCH_RESOURCE_NAME}-search-0-proxy-svc.{MDB_NS}.svc.cluster.local:27028"
+          },
+          {
+            "id": "MDB_EXTERNAL_HOST_0",
+            "label": "External Host 0",
+            "formula": "{MDB_EXTERNAL_CLUSTER_NAME}-0.{MDB_EXTERNAL_CLUSTER_NAME}-svc.{MDB_NS}.svc.cluster.local:27017"
+          },
+          {
+            "id": "MDB_EXTERNAL_HOST_1",
+            "label": "External Host 1",
+            "formula": "{MDB_EXTERNAL_CLUSTER_NAME}-1.{MDB_EXTERNAL_CLUSTER_NAME}-svc.{MDB_NS}.svc.cluster.local:27017"
+          },
+          {
+            "id": "MDB_EXTERNAL_HOST_2",
+            "label": "External Host 2",
+            "formula": "{MDB_EXTERNAL_CLUSTER_NAME}-2.{MDB_EXTERNAL_CLUSTER_NAME}-svc.{MDB_NS}.svc.cluster.local:27017"
+          }
+        ]
+      }
+    ],
+    "templates": [
+      {
+        "file": "10_0300_internal_create_ops_manager_resources.yaml",
+        "raw": "apiVersion: v1\nkind: ConfigMap\nmetadata:\n  name: om-project\ndata:\n  baseUrl: \"${OPS_MANAGER_API_URL}\"\n  orgId: \"${OPS_MANAGER_ORG_ID}\"\n  projectName: \"${OPS_MANAGER_PROJECT_NAME}\"\n"
+      },
+      {
+        "file": "10_0302_configure_tls_prerequisites.yaml",
+        "raw": "apiVersion: cert-manager.io/v1\nkind: ClusterIssuer\nmetadata:\n  name: ${MDB_TLS_SELF_SIGNED_ISSUER}\nspec:\n  selfSigned: {}\n---\napiVersion: cert-manager.io/v1\nkind: Certificate\nmetadata:\n  name: ${MDB_TLS_CA_CERT_NAME}\nspec:\n  isCA: true\n  commonName: mongodb-ca\n  secretName: ${MDB_TLS_CA_SECRET_NAME}\n  duration: 87600h\n  renewBefore: 8760h\n  privateKey:\n    algorithm: ECDSA\n    size: 256\n  issuerRef:\n    name: ${MDB_TLS_SELF_SIGNED_ISSUER}\n    kind: ClusterIssuer\n---\napiVersion: cert-manager.io/v1\nkind: ClusterIssuer\nmetadata:\n  name: ${MDB_TLS_CA_ISSUER}\nspec:\n  ca:\n    secretName: ${MDB_TLS_CA_SECRET_NAME}\n"
+      },
+      {
+        "file": "10_0304_internal_generate_tls_certificates.yaml",
+        "raw": "apiVersion: cert-manager.io/v1\nkind: Certificate\nmetadata:\n  name: ${MDB_TLS_CERT_SECRET_PREFIX}-${MDB_EXTERNAL_CLUSTER_NAME}-cert\nspec:\n  secretName: ${MDB_TLS_CERT_SECRET_PREFIX}-${MDB_EXTERNAL_CLUSTER_NAME}-cert\n  duration: 8760h\n  renewBefore: 720h\n  privateKey:\n    algorithm: RSA\n    size: 2048\n  usages:\n    - server auth\n    - client auth\n  dnsNames:\n    - \"*.${MDB_EXTERNAL_CLUSTER_NAME}-svc.${MDB_NS}.svc.cluster.local\"\n  issuerRef:\n    name: ${MDB_TLS_CA_ISSUER}\n    kind: ClusterIssuer\n"
+      },
+      {
+        "file": "10_0310_internal_create_external_mongodb_rs.yaml",
+        "raw": "apiVersion: mongodb.com/v1\nkind: MongoDB\nmetadata:\n  name: ${MDB_EXTERNAL_CLUSTER_NAME}\nspec:\n  type: ReplicaSet\n  members: ${MDB_RS_MEMBERS}\n  version: ${MDB_VERSION}\n  opsManager:\n    configMapRef:\n      name: om-project\n  credentials: om-credentials\n  security:\n    certsSecretPrefix: ${MDB_TLS_CERT_SECRET_PREFIX}\n    tls:\n      enabled: true\n      ca: ${MDB_TLS_CA_CONFIGMAP}\n    authentication:\n      enabled: true\n      ignoreUnknownUsers: true\n      modes:\n        - SCRAM\n  agent:\n    logLevel: DEBUG\n  persistent: true\n  additionalMongodConfig:\n    setParameter:\n      mongotHost: ${MDB_PROXY_HOST}\n      searchIndexManagementHostAndPort: ${MDB_PROXY_HOST}\n      skipAuthenticationToSearchIndexManagementServer: false\n      skipAuthenticationToMongot: false\n      searchTLSMode: requireTLS\n      useGrpcForSearch: true\n  podSpec:\n    podTemplate:\n      spec:\n        containers:\n          - name: mongodb-enterprise-database\n            resources:\n              limits:\n                cpu: \"1\"\n                memory: 1Gi\n              requests:\n                cpu: \"0.5\"\n                memory: 512Mi\n"
+      },
+      {
+        "file": "10_0316_internal_create_external_mongodb_users.yaml",
+        "raw": "apiVersion: v1\nkind: Secret\nmetadata:\n  name: mdb-admin-user-password\ntype: Opaque\nstringData:\n  password: ${MDB_ADMIN_USER_PASSWORD}\n---\napiVersion: v1\nkind: Secret\nmetadata:\n  name: mdb-user-password\ntype: Opaque\nstringData:\n  password: ${MDB_USER_PASSWORD}\n---\napiVersion: v1\nkind: Secret\nmetadata:\n  name: ${MDB_SEARCH_RESOURCE_NAME}-search-sync-source-password\ntype: Opaque\nstringData:\n  password: ${MDB_SEARCH_SYNC_USER_PASSWORD}\n---\napiVersion: mongodb.com/v1\nkind: MongoDBUser\nmetadata:\n  name: mdb-admin-user\nspec:\n  username: mdb-admin\n  db: admin\n  mongodbResourceRef:\n    name: ${MDB_EXTERNAL_CLUSTER_NAME}\n  passwordSecretKeyRef:\n    name: mdb-admin-user-password\n    key: password\n  roles:\n  - name: root\n    db: admin\n---\napiVersion: mongodb.com/v1\nkind: MongoDBUser\nmetadata:\n  name: mdb-user\nspec:\n  username: mdb-user\n  db: admin\n  mongodbResourceRef:\n    name: ${MDB_EXTERNAL_CLUSTER_NAME}\n  passwordSecretKeyRef:\n    name: mdb-user-password\n    key: password\n  roles:\n  - name: readWrite\n    db: sample_mflix\n---\napiVersion: mongodb.com/v1\nkind: MongoDBUser\nmetadata:\n  name: ${MDB_EXTERNAL_CLUSTER_NAME}-search-sync-source\nspec:\n  username: search-sync-source\n  db: admin\n  mongodbResourceRef:\n    name: ${MDB_EXTERNAL_CLUSTER_NAME}\n  passwordSecretKeyRef:\n    name: ${MDB_SEARCH_RESOURCE_NAME}-search-sync-source-password\n    key: password\n  roles:\n  - name: searchCoordinator\n    db: admin\n"
+      },
+      {
+        "file": "10_0316a_create_mongot_tls_certificates.yaml",
+        "raw": "apiVersion: cert-manager.io/v1\nkind: Certificate\nmetadata:\n  name: ${MDB_TLS_CERT_SECRET_PREFIX}-${MDB_SEARCH_RESOURCE_NAME}-search-cert\nspec:\n  secretName: ${MDB_TLS_CERT_SECRET_PREFIX}-${MDB_SEARCH_RESOURCE_NAME}-search-cert\n  duration: 8760h\n  renewBefore: 720h\n  privateKey:\n    algorithm: RSA\n    size: 2048\n  usages:\n    - server auth\n    - client auth\n  dnsNames:\n    - \"*.${MDB_SEARCH_RESOURCE_NAME}-search-svc.${MDB_NS}.svc.cluster.local\"\n  issuerRef:\n    name: ${MDB_TLS_CA_ISSUER}\n    kind: ClusterIssuer\n"
+      },
+      {
+        "file": "10_0316b_create_lb_tls_certificates.yaml",
+        "raw": "apiVersion: cert-manager.io/v1\nkind: Certificate\nmetadata:\n  name: ${MDB_TLS_CERT_SECRET_PREFIX}-${MDB_SEARCH_RESOURCE_NAME}-search-lb-0-cert\nspec:\n  secretName: ${MDB_TLS_CERT_SECRET_PREFIX}-${MDB_SEARCH_RESOURCE_NAME}-search-lb-0-cert\n  duration: 8760h\n  renewBefore: 720h\n  privateKey:\n    algorithm: RSA\n    size: 2048\n  usages:\n    - server auth\n  dnsNames:\n    - \"*.${MDB_NS}.svc.cluster.local\"\n  issuerRef:\n    name: ${MDB_TLS_CA_ISSUER}\n    kind: ClusterIssuer\n---\napiVersion: cert-manager.io/v1\nkind: Certificate\nmetadata:\n  name: ${MDB_TLS_CERT_SECRET_PREFIX}-${MDB_SEARCH_RESOURCE_NAME}-search-lb-0-client-cert\nspec:\n  secretName: ${MDB_TLS_CERT_SECRET_PREFIX}-${MDB_SEARCH_RESOURCE_NAME}-search-lb-0-client-cert\n  duration: 8760h\n  renewBefore: 720h\n  privateKey:\n    algorithm: RSA\n    size: 2048\n  usages:\n    - client auth\n  dnsNames:\n    - \"*.${MDB_NS}.svc.cluster.local\"\n  issuerRef:\n    name: ${MDB_TLS_CA_ISSUER}\n    kind: ClusterIssuer\n"
+      },
+      {
+        "file": "10_0320_create_mongodb_search_resource.yaml",
+        "raw": "apiVersion: mongodb.com/v1\nkind: MongoDBSearch\nmetadata:\n  name: ${MDB_SEARCH_RESOURCE_NAME}\nspec:\n  logLevel: DEBUG\n  replicas: ${MDB_MONGOT_REPLICAS}\n  source:\n    username: search-sync-source\n    passwordSecretRef:\n      name: ${MDB_SEARCH_RESOURCE_NAME}-search-sync-source-password\n      key: password\n    external:\n      hostAndPorts:\n        - ${MDB_EXTERNAL_HOST_0}\n        - ${MDB_EXTERNAL_HOST_1}\n        - ${MDB_EXTERNAL_HOST_2}\n      tls:\n        ca:\n          name: ${MDB_TLS_CA_SECRET_NAME}\n  security:\n    tls:\n      certsSecretPrefix: ${MDB_TLS_CERT_SECRET_PREFIX}\n  loadBalancer:\n    managed:\n      externalHostname: ${MDB_SEARCH_RESOURCE_NAME}-search-0-proxy-svc.${MDB_NS}.svc.cluster.local\n  resourceRequirements:\n    limits:\n      cpu: \"2\"\n      memory: 3Gi\n    requests:\n      cpu: \"1\"\n      memory: 2Gi\n"
+      }
+    ]
+  },
+  "11-search-rs-mongod-managed-lb": {
+    "id": "11-search-rs-mongod-managed-lb",
+    "label": "11 — RS Mongod + Managed LB",
+    "docs_url": "https://www.mongodb.com/docs/kubernetes/current/",
+    "sections": [
+      {
+        "label": "Cluster",
+        "fields": [
+          {
+            "id": "MDB_NS",
+            "label": "Namespace",
+            "default": "mongodb"
+          },
+          {
+            "id": "MDB_RESOURCE_NAME",
+            "label": "Resource Name",
+            "default": "mdb-rs"
+          },
+          {
+            "id": "MDB_VERSION",
+            "label": "MongoDB Version",
+            "default": "8.0.6-ent"
+          },
+          {
+            "id": "MDB_RS_MEMBERS",
+            "label": "RS Members",
+            "default": "3",
+            "type": "number"
+          },
+          {
+            "id": "MDB_MONGOT_REPLICAS",
+            "label": "mongot Replicas",
+            "default": "2",
+            "type": "number"
+          }
+        ]
+      },
+      {
+        "label": "Credentials",
+        "fields": [
+          {
+            "id": "MDB_ADMIN_USER_PASSWORD",
+            "label": "Admin Password",
+            "default": "admin-user-password-CHANGE-ME"
+          },
+          {
+            "id": "MDB_USER_PASSWORD",
+            "label": "User Password",
+            "default": "mdb-user-password-CHANGE-ME"
+          },
+          {
+            "id": "MDB_SEARCH_SYNC_USER_PASSWORD",
+            "label": "Search Sync Password",
+            "default": "search-sync-user-password-CHANGE-ME"
+          }
+        ]
+      },
+      {
+        "label": "Ops Manager",
+        "fields": [
+          {
+            "id": "OPS_MANAGER_API_URL",
+            "label": "API URL",
+            "default": "",
+            "placeholder": "https://ops-manager.example.com"
+          },
+          {
+            "id": "OPS_MANAGER_ORG_ID",
+            "label": "Org ID",
+            "default": "",
+            "placeholder": "your Ops Manager org ID"
+          },
+          {
+            "id": "OPS_MANAGER_PROJECT_NAME",
+            "label": "Project Name",
+            "default": "",
+            "placeholder": "your project name"
+          }
+        ]
+      },
+      {
+        "label": "TLS",
+        "fields": [
+          {
+            "id": "MDB_TLS_SELF_SIGNED_ISSUER",
+            "label": "Self-Signed Issuer",
+            "default": "selfsigned-bootstrap-issuer"
+          },
+          {
+            "id": "MDB_TLS_CA_CERT_NAME",
+            "label": "CA Cert Name",
+            "default": "my-selfsigned-ca"
+          },
+          {
+            "id": "MDB_TLS_CA_SECRET_NAME",
+            "label": "CA Secret Name",
+            "default": "root-secret"
+          },
+          {
+            "id": "MDB_TLS_CA_ISSUER",
+            "label": "CA Issuer",
+            "default": "my-ca-issuer"
+          },
+          {
+            "id": "MDB_TLS_CERT_SECRET_PREFIX",
+            "label": "Cert Secret Prefix",
+            "default": "certs"
+          }
+        ]
+      },
+      {
+        "label": "Derived Variables",
+        "derived": true,
+        "fields": [
+          {
+            "id": "MDB_TLS_CA_CONFIGMAP",
+            "label": "CA ConfigMap",
+            "formula": "{MDB_RESOURCE_NAME}-ca"
+          }
+        ]
+      }
+    ],
+    "templates": [
+      {
+        "file": "11_0300_create_ops_manager_resources.yaml",
+        "raw": "apiVersion: v1\nkind: ConfigMap\nmetadata:\n  name: om-project\ndata:\n  baseUrl: \"${OPS_MANAGER_API_URL}\"\n  orgId: \"${OPS_MANAGER_ORG_ID}\"\n  projectName: \"${OPS_MANAGER_PROJECT_NAME}\"\n"
+      },
+      {
+        "file": "11_0302_configure_tls_prerequisites.yaml",
+        "raw": "apiVersion: cert-manager.io/v1\nkind: ClusterIssuer\nmetadata:\n  name: ${MDB_TLS_SELF_SIGNED_ISSUER}\nspec:\n  selfSigned: {}\n---\napiVersion: cert-manager.io/v1\nkind: Certificate\nmetadata:\n  name: ${MDB_TLS_CA_CERT_NAME}\nspec:\n  isCA: true\n  commonName: mongodb-ca\n  secretName: ${MDB_TLS_CA_SECRET_NAME}\n  duration: 87600h\n  renewBefore: 8760h\n  privateKey:\n    algorithm: ECDSA\n    size: 256\n  issuerRef:\n    name: ${MDB_TLS_SELF_SIGNED_ISSUER}\n    kind: ClusterIssuer\n---\napiVersion: cert-manager.io/v1\nkind: ClusterIssuer\nmetadata:\n  name: ${MDB_TLS_CA_ISSUER}\nspec:\n  ca:\n    secretName: ${MDB_TLS_CA_SECRET_NAME}\n"
+      },
+      {
+        "file": "11_0304_generate_tls_certificates.yaml",
+        "raw": "apiVersion: cert-manager.io/v1\nkind: Certificate\nmetadata:\n  name: ${MDB_TLS_CERT_SECRET_PREFIX}-${MDB_RESOURCE_NAME}-cert\nspec:\n  secretName: ${MDB_TLS_CERT_SECRET_PREFIX}-${MDB_RESOURCE_NAME}-cert\n  duration: 8760h\n  renewBefore: 720h\n  privateKey:\n    algorithm: RSA\n    size: 2048\n  usages:\n    - server auth\n    - client auth\n  dnsNames:\n    - \"*.${MDB_RESOURCE_NAME}-svc.${MDB_NS}.svc.cluster.local\"\n  issuerRef:\n    name: ${MDB_TLS_CA_ISSUER}\n    kind: ClusterIssuer\n"
+      },
+      {
+        "file": "11_0310_create_mongodb_rs.yaml",
+        "raw": "apiVersion: mongodb.com/v1\nkind: MongoDB\nmetadata:\n  name: ${MDB_RESOURCE_NAME}\nspec:\n  type: ReplicaSet\n  members: ${MDB_RS_MEMBERS}\n  version: ${MDB_VERSION}\n  opsManager:\n    configMapRef:\n      name: om-project\n  credentials: om-credentials\n  security:\n    certsSecretPrefix: ${MDB_TLS_CERT_SECRET_PREFIX}\n    tls:\n      enabled: true\n      ca: ${MDB_TLS_CA_CONFIGMAP}\n    authentication:\n      enabled: true\n      ignoreUnknownUsers: true\n      modes:\n        - SCRAM\n  agent:\n    logLevel: DEBUG\n  persistent: true\n  podSpec:\n    podTemplate:\n      spec:\n        containers:\n          - name: mongodb-enterprise-database\n            resources:\n              limits:\n                cpu: \"1\"\n                memory: 1Gi\n              requests:\n                cpu: \"0.5\"\n                memory: 512Mi\n"
+      },
+      {
+        "file": "11_0316_create_mongodb_users.yaml",
+        "raw": "apiVersion: v1\nkind: Secret\nmetadata:\n  name: mdb-admin-user-password\ntype: Opaque\nstringData:\n  password: ${MDB_ADMIN_USER_PASSWORD}\n---\napiVersion: v1\nkind: Secret\nmetadata:\n  name: mdb-user-password\ntype: Opaque\nstringData:\n  password: ${MDB_USER_PASSWORD}\n---\napiVersion: v1\nkind: Secret\nmetadata:\n  name: ${MDB_RESOURCE_NAME}-search-sync-source-password\ntype: Opaque\nstringData:\n  password: ${MDB_SEARCH_SYNC_USER_PASSWORD}\n---\napiVersion: mongodb.com/v1\nkind: MongoDBUser\nmetadata:\n  name: mdb-admin-user\nspec:\n  username: mdb-admin\n  db: admin\n  mongodbResourceRef:\n    name: ${MDB_RESOURCE_NAME}\n  passwordSecretKeyRef:\n    name: mdb-admin-user-password\n    key: password\n  roles:\n  - name: root\n    db: admin\n---\napiVersion: mongodb.com/v1\nkind: MongoDBUser\nmetadata:\n  name: mdb-user\nspec:\n  username: mdb-user\n  db: admin\n  mongodbResourceRef:\n    name: ${MDB_RESOURCE_NAME}\n  passwordSecretKeyRef:\n    name: mdb-user-password\n    key: password\n  roles:\n  - name: readWrite\n    db: sample_mflix\n---\napiVersion: mongodb.com/v1\nkind: MongoDBUser\nmetadata:\n  name: ${MDB_RESOURCE_NAME}-search-sync-source\nspec:\n  username: search-sync-source\n  db: admin\n  mongodbResourceRef:\n    name: ${MDB_RESOURCE_NAME}\n  passwordSecretKeyRef:\n    name: ${MDB_RESOURCE_NAME}-search-sync-source-password\n    key: password\n  roles:\n  - name: searchCoordinator\n    db: admin\n"
+      },
+      {
+        "file": "11_0316a_create_mongot_tls_certificates.yaml",
+        "raw": "apiVersion: cert-manager.io/v1\nkind: Certificate\nmetadata:\n  name: ${MDB_TLS_CERT_SECRET_PREFIX}-${MDB_RESOURCE_NAME}-search-cert\nspec:\n  secretName: ${MDB_TLS_CERT_SECRET_PREFIX}-${MDB_RESOURCE_NAME}-search-cert\n  duration: 8760h\n  renewBefore: 720h\n  privateKey:\n    algorithm: RSA\n    size: 2048\n  usages:\n    - server auth\n    - client auth\n  dnsNames:\n    - \"*.${MDB_RESOURCE_NAME}-search-svc.${MDB_NS}.svc.cluster.local\"\n  issuerRef:\n    name: ${MDB_TLS_CA_ISSUER}\n    kind: ClusterIssuer\n"
+      },
+      {
+        "file": "11_0316b_create_lb_tls_certificates.yaml",
+        "raw": "apiVersion: cert-manager.io/v1\nkind: Certificate\nmetadata:\n  name: ${MDB_TLS_CERT_SECRET_PREFIX}-${MDB_RESOURCE_NAME}-search-lb-0-cert\nspec:\n  secretName: ${MDB_TLS_CERT_SECRET_PREFIX}-${MDB_RESOURCE_NAME}-search-lb-0-cert\n  duration: 8760h\n  renewBefore: 720h\n  privateKey:\n    algorithm: RSA\n    size: 2048\n  usages:\n    - server auth\n  dnsNames:\n    - \"*.${MDB_NS}.svc.cluster.local\"\n  issuerRef:\n    name: ${MDB_TLS_CA_ISSUER}\n    kind: ClusterIssuer\n---\napiVersion: cert-manager.io/v1\nkind: Certificate\nmetadata:\n  name: ${MDB_TLS_CERT_SECRET_PREFIX}-${MDB_RESOURCE_NAME}-search-lb-0-client-cert\nspec:\n  secretName: ${MDB_TLS_CERT_SECRET_PREFIX}-${MDB_RESOURCE_NAME}-search-lb-0-client-cert\n  duration: 8760h\n  renewBefore: 720h\n  privateKey:\n    algorithm: RSA\n    size: 2048\n  usages:\n    - client auth\n  dnsNames:\n    - \"*.${MDB_NS}.svc.cluster.local\"\n  issuerRef:\n    name: ${MDB_TLS_CA_ISSUER}\n    kind: ClusterIssuer\n"
+      },
+      {
+        "file": "11_0320_create_mongodb_search_resource.yaml",
+        "raw": "apiVersion: mongodb.com/v1\nkind: MongoDBSearch\nmetadata:\n  name: ${MDB_RESOURCE_NAME}\nspec:\n  logLevel: DEBUG\n  replicas: ${MDB_MONGOT_REPLICAS}\n  source:\n    mongodbResourceRef:\n      name: ${MDB_RESOURCE_NAME}\n  security:\n    tls:\n      certsSecretPrefix: ${MDB_TLS_CERT_SECRET_PREFIX}\n  loadBalancer:\n    managed: {}\n  resourceRequirements:\n    limits:\n      cpu: \"2\"\n      memory: 3Gi\n    requests:\n      cpu: \"1\"\n      memory: 2Gi\n"
+      }
+    ]
+  }
+};
+
+// ── State ───────────────────────────────────────────────────────────
+let activeId = Object.keys(VARIANTS_DATA)[0];
+
+// ── Utilities ───────────────────────────────────────────────────────
+function esc(s) {
+  return String(s)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function evalFormula(formula, values) {
+  return formula.replace(/\{([A-Z_0-9]+)\}/g, (_, k) => values[k] || '');
+}
+
+// ── Values ──────────────────────────────────────────────────────────
+function getValues() {
+  const v = {};
+  const variant = VARIANTS_DATA[activeId];
+
+  // First pass: base (user-editable) fields
+  variant.sections.forEach(sec => {
+    sec.fields.forEach(f => {
+      if (!f.formula) {
+        const el = document.getElementById('field-' + f.id);
+        v[f.id] = el ? el.value : (f.default || '');
+      }
+    });
+  });
+
+  // Second pass: derived fields (may depend on base fields)
+  variant.sections.forEach(sec => {
+    sec.fields.forEach(f => {
+      if (f.formula) {
+        v[f.id] = evalFormula(f.formula, v);
+      }
+    });
+  });
+
+  return v;
+}
+
+// ── Build form ──────────────────────────────────────────────────────
+function buildForm() {
+  const variant = VARIANTS_DATA[activeId];
+  let html = '';
+  let firstSection = true;
+
+  variant.sections.forEach(sec => {
+    const mtStyle = firstSection ? ' style="margin-top:0"' : '';
+    firstSection = false;
+
+    if (sec.derived) {
+      html += `<div class="section-label"${mtStyle}><div class="derived-heading">Derived Variables <span class="auto-badge">auto</span></div></div>`;
+    } else {
+      html += `<div class="section-label"${mtStyle}>${esc(sec.label)}</div>`;
+    }
+
+    sec.fields.forEach(f => {
+      const inputType = f.type === 'number' ? 'number' : 'text';
+      if (f.formula) {
+        html += `<div class="field">
+          <div class="field-label"><span>${esc(f.label)}</span><span class="field-var">${esc(f.id)}</span></div>
+          <input id="field-${f.id}" class="derived" readonly />
+        </div>`;
+      } else {
+        const defVal = esc(f.default != null ? String(f.default) : '');
+        const ph     = esc(f.placeholder || '');
+        html += `<div class="field">
+          <div class="field-label"><span>${esc(f.label)}</span><span class="field-var">${esc(f.id)}</span></div>
+          <input id="field-${f.id}" type="${inputType}" value="${defVal}" placeholder="${ph}" oninput="render()" />
+        </div>`;
+      }
+    });
+  });
+
+  document.getElementById('form-sections').innerHTML = html;
+}
+
+// ── Build YAML cards ─────────────────────────────────────────────────
+function buildCards() {
+  const templates = VARIANTS_DATA[activeId].templates;
+  document.getElementById('cards').innerHTML = templates.map((t, i) => `
+    <div class="yaml-card">
+      <div class="card-bar">
+        <span class="card-lang">yaml</span>
+        <span class="card-filename">${esc(t.file)}</span>
+        <button class="btn-copy" id="copy-${i}" onclick="copy(${i})">⎘ Copy</button>
+      </div>
+      <div class="card-body"><pre id="pre-${i}"></pre></div>
+    </div>
+  `).join('');
+}
+
+// ── Substitution ────────────────────────────────────────────────────
+function substitute(tpl, vals) {
+  return tpl.replace(/\$\{([^}]+)\}/g, (m, k) =>
+    (vals[k] !== undefined && vals[k] !== '') ? vals[k] : m
+  );
+}
+
+// ── YAML syntax highlighter ─────────────────────────────────────────
+function colorVal(raw) {
+  if (!raw) return '';
+  if (raw.includes('${')) {
+    return raw.split(/(\$\{[^}]+\})/g).map(p =>
+      /^\$\{[^}]+\}$/.test(p)
+        ? '<span class="yp">' + esc(p) + '</span>'
+        : esc(p)
+    ).join('');
+  }
+  const t = raw.trim();
+  if (t.startsWith('"') || t.startsWith("'")) return '<span class="yv">' + esc(raw) + '</span>';
+  if (['true','false','null','~','{}','[]'].includes(t)) return '<span class="yb">' + esc(raw) + '</span>';
+  if (t === '|' || t === '>') return '<span class="yb">' + esc(raw) + '</span>';
+  if (/^-?\d+(\.\d+)?([hms]|Gi|Mi|Ki|m)?$/.test(t)) return '<span class="yn">' + esc(raw) + '</span>';
+  return esc(raw);
+}
+
+function highlight(text) {
+  return text.split('\n').map(line => {
+    if (/^---\s*$/.test(line))  return '<span class="ys">---</span>';
+    if (/^\s*#/.test(line))     return '<span class="yc">' + esc(line) + '</span>';
+
+    const km = line.match(/^(\s*)([\w.\-/]+)(\s*:\s*)(.*)$/);
+    if (km) {
+      const [, ind, key, col, val] = km;
+      return esc(ind) + '<span class="yk">' + esc(key) + '</span>' + esc(col) + colorVal(val);
+    }
+
+    const lm = line.match(/^(\s*-\s*)(.*)$/);
+    if (lm) return esc(lm[1]) + colorVal(lm[2]);
+
+    return esc(line);
+  }).join('\n');
+}
+
+// ── Render ──────────────────────────────────────────────────────────
+function render() {
+  const vals = getValues();
+  const variant = VARIANTS_DATA[activeId];
+
+  // Update derived read-only fields
+  variant.sections.forEach(sec => {
+    if (sec.derived) {
+      sec.fields.forEach(f => {
+        const el = document.getElementById('field-' + f.id);
+        if (el) el.value = vals[f.id] || '';
+      });
+    }
+  });
+
+  // Update YAML panels
+  variant.templates.forEach((t, i) => {
+    const el = document.getElementById('pre-' + i);
+    if (el) el.innerHTML = highlight(substitute(t.raw, vals));
+  });
+}
+
+// ── Switch variant ───────────────────────────────────────────────────
+function switchVariant(id) {
+  activeId = id;
+  const variant = VARIANTS_DATA[id];
+  document.getElementById('variant-badge').textContent = variant.label;
+  document.getElementById('right-title').textContent   = 'Generated YAMLs — ' + variant.label;
+  const docsEl = document.getElementById('docs-link');
+  docsEl.href  = variant.docs_url || '#';
+  docsEl.style.display = variant.docs_url ? '' : 'none';
+  buildForm();
+  buildCards();
+  render();
+}
+
+// ── Copy ────────────────────────────────────────────────────────────
+function copy(idx) {
+  const vals = getValues();
+  const raw  = VARIANTS_DATA[activeId].templates[idx].raw;
+  navigator.clipboard.writeText(substitute(raw, vals)).then(() => {
+    const btn = document.getElementById('copy-' + idx);
+    btn.textContent = '✓ Copied';
+    btn.classList.add('ok');
+    setTimeout(() => { btn.innerHTML = '⎘ Copy'; btn.classList.remove('ok'); }, 1600);
+  });
+}
+
+// ── Download ZIP ─────────────────────────────────────────────────────
+async function downloadZip() {
+  const vals      = getValues();
+  const templates = VARIANTS_DATA[activeId].templates;
+  const zip       = new JSZip();
+  const folder    = zip.folder(activeId);
+  templates.forEach(t => folder.file(t.file, substitute(t.raw, vals)));
+  const blob = await zip.generateAsync({ type: 'blob' });
+  const a = Object.assign(document.createElement('a'), {
+    href:     URL.createObjectURL(blob),
+    download: activeId + '.zip',
+  });
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+// ── Init ─────────────────────────────────────────────────────────────
+const sel = document.getElementById('variant-select');
+Object.entries(VARIANTS_DATA).forEach(([id, v]) => {
+  const opt = document.createElement('option');
+  opt.value = id;
+  opt.textContent = v.label;
+  sel.appendChild(opt);
+});
+switchVariant(activeId);
+</script>
+</body>
+</html>

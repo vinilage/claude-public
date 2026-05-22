@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MCK Search — YAML Generator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <style>
+    :root {
+      --green:   #00684A;
+      --bright:  #00ED64;
+      --dark:    #001E2B;
+      --bg:      #F9FBFA;
+      --border:  #E1E7E5;
+      --hover:   #F0F7F4;
+      --muted:   #718096;
+      --code-bg: #1A1A1A;
+      --code-border: #1E3A47;
+      --code-bar-text: #B6E4D0;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--bg);
+      color: var(--dark);
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* ── Header ──────────────────────────────────────────────────── */
+    header {
+      height: 52px;
+      flex-shrink: 0;
+      background: var(--dark);
+      border-bottom: 2px solid var(--green);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 24px;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: #fff;
+      font-size: 15px;
+      font-weight: 600;
+    }
+
+    .logo-leaf { color: var(--bright); font-size: 20px; line-height: 1; }
+
+    .badge {
+      background: var(--green);
+      color: #fff;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: .6px;
+      text-transform: uppercase;
+      padding: 2px 8px;
+      border-radius: 20px;
+    }
+
+    .docs-link {
+      color: rgba(255,255,255,.55);
+      font-size: 13px;
+      text-decoration: none;
+      transition: color .15s;
+    }
+    .docs-link:hover { color: var(--bright); }
+
+    /* ── Layout ──────────────────────────────────────────────────── */
+    .app {
+      display: flex;
+      flex: 1;
+      overflow: hidden;
+    }
+
+    /* ── Left panel ──────────────────────────────────────────────── */
+    .left {
+      width: 340px;
+      flex-shrink: 0;
+      background: #fff;
+      border-right: 1px solid var(--border);
+      overflow-y: auto;
+      padding: 20px 20px 32px;
+    }
+
+    /* ── Variant selector ────────────────────────────────────────── */
+    .variant-wrap {
+      margin-bottom: 20px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .variant-wrap .section-label { margin-top: 0; margin-bottom: 8px; }
+
+    .variant-wrap select {
+      width: 100%;
+      padding: 7px 28px 7px 10px;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      font-family: 'Inter', sans-serif;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--dark);
+      background: #FAFAFA url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%23718096' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat right 10px center;
+      -webkit-appearance: none;
+      appearance: none;
+      outline: none;
+      cursor: pointer;
+      transition: border-color .15s, background-color .15s;
+    }
+    .variant-wrap select:focus { border-color: var(--green); background-color: #fff; }
+
+    /* ── Form ────────────────────────────────────────────────────── */
+    .section-label {
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .8px;
+      color: var(--green);
+      margin: 22px 0 12px;
+    }
+
+    .field { margin-bottom: 13px; }
+
+    .field-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 4px;
+    }
+
+    .field-label span:first-child {
+      font-size: 12.5px;
+      font-weight: 500;
+      color: #2D3748;
+    }
+
+    .field-var {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 9.5px;
+      color: #A0AEC0;
+    }
+
+    .field input {
+      width: 100%;
+      padding: 7px 10px;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      color: var(--dark);
+      background: #FAFAFA;
+      outline: none;
+      transition: border-color .15s, background .15s;
+    }
+    .field input:focus {
+      border-color: var(--green);
+      background: #fff;
+    }
+    .field input::placeholder { color: #CBD5E0; }
+
+    .derived-heading {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .auto-badge {
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: .4px;
+      text-transform: uppercase;
+      background: #EBF8F5;
+      color: var(--green);
+      border: 1px solid #B2DDD3;
+      border-radius: 3px;
+      padding: 1px 5px;
+    }
+
+    .field input.derived {
+      background: var(--hover);
+      color: var(--muted);
+      cursor: default;
+    }
+
+    /* ── Right panel ─────────────────────────────────────────────── */
+    .right {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px 36px 40px;
+    }
+
+    .right-inner {
+      max-width: 920px;
+    }
+
+    .right-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+
+    .right-top h2 {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: .5px;
+    }
+
+    .btn-zip {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--green);
+      color: #fff;
+      border: none;
+      padding: 8px 16px;
+      border-radius: 4px;
+      font-family: 'Inter', sans-serif;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background .15s;
+    }
+    .btn-zip:hover { background: #005238; }
+    .btn-zip svg { flex-shrink: 0; }
+
+    /* ── YAML card ───────────────────────────────────────────────── */
+    .yaml-card {
+      border: 1px solid var(--code-border);
+      border-radius: 8px;
+      overflow: hidden;
+      margin-bottom: 16px;
+    }
+
+    .card-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 12px;
+      background: var(--dark);
+      border-bottom: 1px solid var(--code-border);
+      user-select: none;
+    }
+
+    .card-lang {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: .06em;
+      font-weight: 600;
+      background: var(--green);
+      color: #fff;
+      padding: 2px 7px;
+      border-radius: 4px;
+      flex-shrink: 0;
+    }
+
+    .card-filename {
+      flex: 1;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      color: var(--code-bar-text);
+    }
+
+    .btn-copy {
+      background: transparent;
+      color: var(--code-bar-text);
+      border: 1px solid var(--code-border);
+      padding: 3px 9px;
+      border-radius: 4px;
+      font-family: 'Inter', monospace;
+      font-size: 11px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background .1s, color .1s;
+    }
+    .btn-copy:hover { background: var(--code-border); color: var(--bright); }
+    .btn-copy.ok    { color: var(--bright); }
+
+    .card-body {
+      background: var(--code-bg);
+      padding: 14px 16px;
+      overflow-x: auto;
+    }
+
+    .card-body pre {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12.5px;
+      line-height: 1.65;
+      color: #D4D4D4;
+      margin: 0;
+      white-space: pre;
+    }
+
+    /* YAML syntax colours */
+    .yk { color: #7FBBE8; }
+    .yv { color: #CE9178; }
+    .yn { color: #B5CEA8; }
+    .yb { color: #569CD6; }
+    .ys { color: #6B7280; font-style: italic; }
+    .yc { color: #6A9955; }
+    .yp { color: #F87171; font-style: italic; }
+
+    /* ── Scrollbar ───────────────────────────────────────────────── */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #C0CAC8; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <span class="logo-leaf">🍃</span>
+    MCK Search Generator
+    <span class="badge" id="variant-badge">Loading…</span>
+  </div>
+  <a class="docs-link" id="docs-link" href="#" target="_blank">↗ Docs</a>
+</header>
+
+<div class="app">
+
+  <!-- ── LEFT: variant selector + configuration form ───────────── -->
+  <aside class="left">
+
+    <div class="variant-wrap">
+      <div class="section-label">Variant</div>
+      <select id="variant-select" onchange="switchVariant(this.value)"></select>
+    </div>
+
+    <div id="form-sections"></div>
+
+  </aside>
+
+  <!-- ── RIGHT: YAML output ────────────────────────────────────── -->
+  <main class="right">
+    <div class="right-inner">
+      <div class="right-top">
+        <h2 id="right-title">Generated YAMLs</h2>
+        <button class="btn-zip" onclick="downloadZip()">
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+            <path d="M7 1v8M3.5 6l3.5 3.5L10.5 6M2 11h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          Download all (.zip)
+        </button>
+      </div>
+      <div id="cards"></div>
+    </div>
+  </main>
+
+</div>
+
+<script>
+// ── Injected by build.py ────────────────────────────────────────────
+const VARIANTS_DATA = /*__VARIANTS_DATA__*/;
+
+// ── State ───────────────────────────────────────────────────────────
+let activeId = Object.keys(VARIANTS_DATA)[0];
+
+// ── Utilities ───────────────────────────────────────────────────────
+function esc(s) {
+  return String(s)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function evalFormula(formula, values) {
+  return formula.replace(/\{([A-Z_0-9]+)\}/g, (_, k) => values[k] || '');
+}
+
+// ── Values ──────────────────────────────────────────────────────────
+function getValues() {
+  const v = {};
+  const variant = VARIANTS_DATA[activeId];
+
+  // First pass: base (user-editable) fields
+  variant.sections.forEach(sec => {
+    sec.fields.forEach(f => {
+      if (!f.formula) {
+        const el = document.getElementById('field-' + f.id);
+        v[f.id] = el ? el.value : (f.default || '');
+      }
+    });
+  });
+
+  // Second pass: derived fields (may depend on base fields)
+  variant.sections.forEach(sec => {
+    sec.fields.forEach(f => {
+      if (f.formula) {
+        v[f.id] = evalFormula(f.formula, v);
+      }
+    });
+  });
+
+  return v;
+}
+
+// ── Build form ──────────────────────────────────────────────────────
+function buildForm() {
+  const variant = VARIANTS_DATA[activeId];
+  let html = '';
+  let firstSection = true;
+
+  variant.sections.forEach(sec => {
+    const mtStyle = firstSection ? ' style="margin-top:0"' : '';
+    firstSection = false;
+
+    if (sec.derived) {
+      html += `<div class="section-label"${mtStyle}><div class="derived-heading">Derived Variables <span class="auto-badge">auto</span></div></div>`;
+    } else {
+      html += `<div class="section-label"${mtStyle}>${esc(sec.label)}</div>`;
+    }
+
+    sec.fields.forEach(f => {
+      const inputType = f.type === 'number' ? 'number' : 'text';
+      if (f.formula) {
+        html += `<div class="field">
+          <div class="field-label"><span>${esc(f.label)}</span><span class="field-var">${esc(f.id)}</span></div>
+          <input id="field-${f.id}" class="derived" readonly />
+        </div>`;
+      } else {
+        const defVal = esc(f.default != null ? String(f.default) : '');
+        const ph     = esc(f.placeholder || '');
+        html += `<div class="field">
+          <div class="field-label"><span>${esc(f.label)}</span><span class="field-var">${esc(f.id)}</span></div>
+          <input id="field-${f.id}" type="${inputType}" value="${defVal}" placeholder="${ph}" oninput="render()" />
+        </div>`;
+      }
+    });
+  });
+
+  document.getElementById('form-sections').innerHTML = html;
+}
+
+// ── Build YAML cards ─────────────────────────────────────────────────
+function buildCards() {
+  const templates = VARIANTS_DATA[activeId].templates;
+  document.getElementById('cards').innerHTML = templates.map((t, i) => `
+    <div class="yaml-card">
+      <div class="card-bar">
+        <span class="card-lang">yaml</span>
+        <span class="card-filename">${esc(t.file)}</span>
+        <button class="btn-copy" id="copy-${i}" onclick="copy(${i})">⎘ Copy</button>
+      </div>
+      <div class="card-body"><pre id="pre-${i}"></pre></div>
+    </div>
+  `).join('');
+}
+
+// ── Substitution ────────────────────────────────────────────────────
+function substitute(tpl, vals) {
+  return tpl.replace(/\$\{([^}]+)\}/g, (m, k) =>
+    (vals[k] !== undefined && vals[k] !== '') ? vals[k] : m
+  );
+}
+
+// ── YAML syntax highlighter ─────────────────────────────────────────
+function colorVal(raw) {
+  if (!raw) return '';
+  if (raw.includes('${')) {
+    return raw.split(/(\$\{[^}]+\})/g).map(p =>
+      /^\$\{[^}]+\}$/.test(p)
+        ? '<span class="yp">' + esc(p) + '</span>'
+        : esc(p)
+    ).join('');
+  }
+  const t = raw.trim();
+  if (t.startsWith('"') || t.startsWith("'")) return '<span class="yv">' + esc(raw) + '</span>';
+  if (['true','false','null','~','{}','[]'].includes(t)) return '<span class="yb">' + esc(raw) + '</span>';
+  if (t === '|' || t === '>') return '<span class="yb">' + esc(raw) + '</span>';
+  if (/^-?\d+(\.\d+)?([hms]|Gi|Mi|Ki|m)?$/.test(t)) return '<span class="yn">' + esc(raw) + '</span>';
+  return esc(raw);
+}
+
+function highlight(text) {
+  return text.split('\n').map(line => {
+    if (/^---\s*$/.test(line))  return '<span class="ys">---</span>';
+    if (/^\s*#/.test(line))     return '<span class="yc">' + esc(line) + '</span>';
+
+    const km = line.match(/^(\s*)([\w.\-/]+)(\s*:\s*)(.*)$/);
+    if (km) {
+      const [, ind, key, col, val] = km;
+      return esc(ind) + '<span class="yk">' + esc(key) + '</span>' + esc(col) + colorVal(val);
+    }
+
+    const lm = line.match(/^(\s*-\s*)(.*)$/);
+    if (lm) return esc(lm[1]) + colorVal(lm[2]);
+
+    return esc(line);
+  }).join('\n');
+}
+
+// ── Render ──────────────────────────────────────────────────────────
+function render() {
+  const vals = getValues();
+  const variant = VARIANTS_DATA[activeId];
+
+  // Update derived read-only fields
+  variant.sections.forEach(sec => {
+    if (sec.derived) {
+      sec.fields.forEach(f => {
+        const el = document.getElementById('field-' + f.id);
+        if (el) el.value = vals[f.id] || '';
+      });
+    }
+  });
+
+  // Update YAML panels
+  variant.templates.forEach((t, i) => {
+    const el = document.getElementById('pre-' + i);
+    if (el) el.innerHTML = highlight(substitute(t.raw, vals));
+  });
+}
+
+// ── Switch variant ───────────────────────────────────────────────────
+function switchVariant(id) {
+  activeId = id;
+  const variant = VARIANTS_DATA[id];
+  document.getElementById('variant-badge').textContent = variant.label;
+  document.getElementById('right-title').textContent   = 'Generated YAMLs — ' + variant.label;
+  const docsEl = document.getElementById('docs-link');
+  docsEl.href  = variant.docs_url || '#';
+  docsEl.style.display = variant.docs_url ? '' : 'none';
+  buildForm();
+  buildCards();
+  render();
+}
+
+// ── Copy ────────────────────────────────────────────────────────────
+function copy(idx) {
+  const vals = getValues();
+  const raw  = VARIANTS_DATA[activeId].templates[idx].raw;
+  navigator.clipboard.writeText(substitute(raw, vals)).then(() => {
+    const btn = document.getElementById('copy-' + idx);
+    btn.textContent = '✓ Copied';
+    btn.classList.add('ok');
+    setTimeout(() => { btn.innerHTML = '⎘ Copy'; btn.classList.remove('ok'); }, 1600);
+  });
+}
+
+// ── Download ZIP ─────────────────────────────────────────────────────
+async function downloadZip() {
+  const vals      = getValues();
+  const templates = VARIANTS_DATA[activeId].templates;
+  const zip       = new JSZip();
+  const folder    = zip.folder(activeId);
+  templates.forEach(t => folder.file(t.file, substitute(t.raw, vals)));
+  const blob = await zip.generateAsync({ type: 'blob' });
+  const a = Object.assign(document.createElement('a'), {
+    href:     URL.createObjectURL(blob),
+    download: activeId + '.zip',
+  });
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+// ── Init ─────────────────────────────────────────────────────────────
+const sel = document.getElementById('variant-select');
+Object.entries(VARIANTS_DATA).forEach(([id, v]) => {
+  const opt = document.createElement('option');
+  opt.value = id;
+  opt.textContent = v.label;
+  sel.appendChild(opt);
+});
+switchVariant(activeId);
+</script>
+</body>
+</html>

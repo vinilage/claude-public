@@ -1,0 +1,52 @@
+{
+  "id": "04-search-external-mongod",
+  "label": "04 — External Mongod",
+  "docs_url": "https://www.mongodb.com/docs/kubernetes/current/tutorial/install-fts-vs-with-community/",
+  "sections": [
+    {
+      "label": "Cluster",
+      "fields": [
+        {"id": "MDB_NS",            "label": "Namespace",       "default": "mongodb"},
+        {"id": "MDB_RESOURCE_NAME", "label": "Resource Name",   "default": "mdbc-rs"},
+        {"id": "MDB_VERSION",       "label": "MongoDB Version", "default": "8.0.6"}
+      ]
+    },
+    {
+      "label": "Search Node",
+      "fields": [
+        {"id": "MDB_SEARCH_RESOURCE_NAME", "label": "Search Resource Name", "default": "mdbs"},
+        {"id": "MDB_SEARCH_SERVICE_NAME",  "label": "Search Service Name",  "default": "mdbs-search"},
+        {"id": "MDB_SEARCH_HOSTNAME",      "label": "Search Hostname",       "default": "mdbs-search.example.com"},
+        {"id": "SEARCH_IP",                "label": "Search LB IP",          "default": "", "placeholder": "set after LoadBalancer IP is assigned"},
+        {"id": "MDB_SEARCH_TLS_SECRET_NAME","label": "Search TLS Secret",    "default": "mdbs-search-tls"}
+      ]
+    },
+    {
+      "label": "TLS / cert-manager",
+      "fields": [
+        {"id": "CERT_MANAGER_NAMESPACE", "label": "cert-manager Namespace", "default": "cert-manager"},
+        {"id": "MDB_TLS_CA_SECRET_NAME", "label": "CA Secret Name",         "default": "ca"}
+      ]
+    },
+    {
+      "label": "Prerelease Image",
+      "fields": [
+        {"id": "PRERELEASE_IMAGE_PULLSECRET", "label": "Pull Secret (base64)", "default": "", "placeholder": "leave empty if not using prerelease"}
+      ]
+    },
+    {
+      "label": "Derived Variables",
+      "derived": true,
+      "fields": [
+        {"id": "MDB_TLS_SELF_SIGNED_ISSUER",      "label": "Self-Signed Issuer",  "formula": "{MDB_RESOURCE_NAME}-selfsigned-cluster-issuer"},
+        {"id": "MDB_TLS_CA_CERT_NAME",            "label": "CA Cert Name",        "formula": "{MDB_RESOURCE_NAME}-selfsigned-ca"},
+        {"id": "MDB_TLS_CA_ISSUER",               "label": "CA Issuer",           "formula": "{MDB_RESOURCE_NAME}-cluster-issuer"},
+        {"id": "MDB_TLS_CA_CONFIGMAP",            "label": "CA ConfigMap",        "formula": "{MDB_RESOURCE_NAME}-ca-configmap"},
+        {"id": "MDB_TLS_SERVER_CERT_SECRET_NAME", "label": "Server Cert Secret",  "formula": "{MDB_RESOURCE_NAME}-tls"},
+        {"id": "MDB_EXTERNAL_HOST_0",             "label": "External Host 0",     "formula": "{MDB_RESOURCE_NAME}-0.{MDB_RESOURCE_NAME}-svc.{MDB_NS}.svc.cluster.local:27017"},
+        {"id": "MDB_EXTERNAL_HOST_1",             "label": "External Host 1",     "formula": "{MDB_RESOURCE_NAME}-1.{MDB_RESOURCE_NAME}-svc.{MDB_NS}.svc.cluster.local:27017"},
+        {"id": "MDB_EXTERNAL_HOST_2",             "label": "External Host 2",     "formula": "{MDB_RESOURCE_NAME}-2.{MDB_RESOURCE_NAME}-svc.{MDB_NS}.svc.cluster.local:27017"}
+      ]
+    }
+  ]
+}

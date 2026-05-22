@@ -1,0 +1,8 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: om-project
+data:
+  baseUrl: "${OPS_MANAGER_API_URL}"
+  orgId: "${OPS_MANAGER_ORG_ID}"
+  projectName: "${OPS_MANAGER_PROJECT_NAME}"

@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: ${MDB_SEARCH_SERVICE_NAME}
+spec:
+  type: LoadBalancer
+  selector:
+    app: ${MDB_SEARCH_RESOURCE_NAME}-search-svc
+  ports:
+    - name: mongot
+      port: 27028
+      targetPort: 27028

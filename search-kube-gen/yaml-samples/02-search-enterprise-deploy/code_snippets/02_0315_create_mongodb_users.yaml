@@ -1,0 +1,47 @@
+apiVersion: mongodb.com/v1
+kind: MongoDBUser
+metadata:
+  name: mdb-admin
+spec:
+  username: mdb-admin
+  db: admin
+  mongodbResourceRef:
+    name: ${MDB_RESOURCE_NAME}
+  passwordSecretKeyRef:
+    name: mdb-admin-user-password
+    key: password
+  roles:
+  - name: root
+    db: admin
+---
+apiVersion: mongodb.com/v1
+kind: MongoDBUser
+metadata:
+  name: search-sync-source-user
+spec:
+  username: search-sync-source
+  db: admin
+  mongodbResourceRef:
+    name: ${MDB_RESOURCE_NAME}
+  passwordSecretKeyRef:
+    name: ${MDB_RESOURCE_NAME}-search-sync-source-password
+    key: password
+  roles:
+  - name: searchCoordinator
+    db: admin
+---
+apiVersion: mongodb.com/v1
+kind: MongoDBUser
+metadata:
+  name: mdb-user
+spec:
+  username: mdb-user
+  db: admin
+  mongodbResourceRef:
+    name: ${MDB_RESOURCE_NAME}
+  passwordSecretKeyRef:
+    name: mdb-user-password
+    key: password
+  roles:
+  - name: readWrite
+    db: sample_mflix

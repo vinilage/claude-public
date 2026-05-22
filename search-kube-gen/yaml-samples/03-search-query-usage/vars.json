@@ -1,0 +1,14 @@
+{
+  "id": "03-search-query-usage",
+  "label": "03 — Query Usage (Community)",
+  "docs_url": "https://www.mongodb.com/docs/kubernetes/current/tutorial/install-fts-vs-with-community/",
+  "sections": [
+    {
+      "label": "Cluster",
+      "fields": [
+        {"id": "MDB_VERSION",        "label": "MongoDB Version", "default": "8.0.6"},
+        {"id": "MDB_TLS_CA_CONFIGMAP","label": "CA ConfigMap",   "default": "mdbc-rs-ca-configmap"}
+      ]
+    }
+  ]
+}

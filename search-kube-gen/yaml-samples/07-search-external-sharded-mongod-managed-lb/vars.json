@@ -1,0 +1,64 @@
+{
+  "id": "07-search-external-sharded-mongod-managed-lb",
+  "label": "07 — External Sharded + Managed LB",
+  "docs_url": "https://www.mongodb.com/docs/kubernetes/current/",
+  "sections": [
+    {
+      "label": "Cluster",
+      "fields": [
+        {"id": "MDB_NS",                   "label": "Namespace",            "default": "mongodb"},
+        {"id": "MDB_SEARCH_RESOURCE_NAME", "label": "Search Resource Name", "default": "ext-sh"},
+        {"id": "MDB_EXTERNAL_CLUSTER_NAME","label": "External Cluster Name","default": "", "placeholder": "name of your external sharded cluster"},
+        {"id": "MDB_VERSION",              "label": "MongoDB Version",      "default": "8.0.6-ent"},
+        {"id": "MDB_MONGOT_REPLICAS",      "label": "mongot Replicas",      "default": "2", "type": "number"}
+      ]
+    },
+    {
+      "label": "External MongoDB Shards",
+      "fields": [
+        {"id": "MDB_EXTERNAL_DOMAIN",     "label": "External Domain",     "default": "", "placeholder": "your.domain.com"},
+        {"id": "MDB_EXTERNAL_MONGOS_HOST","label": "External Mongos Host","default": "", "placeholder": "host:27017"},
+        {"id": "MDB_EXTERNAL_SHARD_0_NAME","label": "Shard 0 Name",      "default": "", "placeholder": "shard0"},
+        {"id": "MDB_EXTERNAL_SHARD_0_HOST","label": "Shard 0 Host",      "default": "", "placeholder": "host:27017"},
+        {"id": "MDB_EXTERNAL_SHARD_1_NAME","label": "Shard 1 Name",      "default": "", "placeholder": "shard1"},
+        {"id": "MDB_EXTERNAL_SHARD_1_HOST","label": "Shard 1 Host",      "default": "", "placeholder": "host:27017"}
+      ]
+    },
+    {
+      "label": "Credentials",
+      "fields": [
+        {"id": "MDB_ADMIN_USER_PASSWORD",       "label": "Admin Password",        "default": "admin-user-password-CHANGE-ME"},
+        {"id": "MDB_USER_PASSWORD",             "label": "User Password",         "default": "mdb-user-password-CHANGE-ME"},
+        {"id": "MDB_SEARCH_SYNC_USER_PASSWORD", "label": "Search Sync Password",  "default": "search-sync-user-password-CHANGE-ME"}
+      ]
+    },
+    {
+      "label": "Ops Manager",
+      "fields": [
+        {"id": "OPS_MANAGER_API_URL",      "label": "API URL",      "default": "", "placeholder": "https://ops-manager.example.com"},
+        {"id": "OPS_MANAGER_ORG_ID",       "label": "Org ID",       "default": "", "placeholder": "your Ops Manager org ID"},
+        {"id": "OPS_MANAGER_PROJECT_NAME", "label": "Project Name", "default": "", "placeholder": "your project name"}
+      ]
+    },
+    {
+      "label": "TLS",
+      "fields": [
+        {"id": "MDB_TLS_SELF_SIGNED_ISSUER","label": "Self-Signed Issuer",  "default": "selfsigned-bootstrap-issuer"},
+        {"id": "MDB_TLS_CA_CERT_NAME",      "label": "CA Cert Name",        "default": "my-selfsigned-ca"},
+        {"id": "MDB_TLS_CA_SECRET_NAME",    "label": "CA Secret Name",      "default": "root-secret"},
+        {"id": "MDB_TLS_CA_ISSUER",         "label": "CA Issuer",           "default": "my-ca-issuer"},
+        {"id": "MDB_TLS_CERT_SECRET_PREFIX","label": "Cert Secret Prefix",  "default": "certs"},
+        {"id": "MDB_TLS_CA_CONFIGMAP",      "label": "CA ConfigMap",        "default": "mongodb-ca"},
+        {"id": "HOSTS_ENTRIES",             "label": "CoreDNS Hosts Entries","default": "", "placeholder": "computed from pod IPs at runtime — fill after deployment"}
+      ]
+    },
+    {
+      "label": "Derived Variables",
+      "derived": true,
+      "fields": [
+        {"id": "MDB_PROXY_HOST_SHARD_0", "label": "Proxy Host Shard 0", "formula": "{MDB_SEARCH_RESOURCE_NAME}-search-0-{MDB_EXTERNAL_SHARD_0_NAME}-proxy-svc.{MDB_NS}.svc.cluster.local:27028"},
+        {"id": "MDB_PROXY_HOST_SHARD_1", "label": "Proxy Host Shard 1", "formula": "{MDB_SEARCH_RESOURCE_NAME}-search-0-{MDB_EXTERNAL_SHARD_1_NAME}-proxy-svc.{MDB_NS}.svc.cluster.local:27028"}
+      ]
+    }
+  ]
+}
